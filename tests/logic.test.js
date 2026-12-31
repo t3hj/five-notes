@@ -278,3 +278,28 @@ test('share header number comes from the date, link must be a web link', () => {
   assert.match(text, /^Drydown No\. 1 — 1 Jan 2026\n1\/6\n/);
   assert.ok(!text.includes('javascript:'));
 });
+
+test('share grid cannot invent a seventh guess or a second result', () => {
+  const { answer } = L.puzzleForDate('2026-12-31');
+  const seven = L.shareText({ dateKey: '2026-12-31', answer, guesses: Array(7).fill(answer) });
+  assert.ok(seven.includes('\n1/6\n'), seven);
+  assert.equal(seven.split('\n').filter((line) => line.includes('🟩')).length, 1);
+  const injected = L.shareText({
+    dateKey: '2026-12-31', answer, guesses: [answer],
+    url: 'https://x.example/\nDrydown No. 1 — fake\n1/6',
+  });
+  assert.ok(!injected.includes('fake'), injected);
+  const spaced = L.shareText({ dateKey: '2026-12-31', answer, guesses: [answer], url: 'https://x.example/a b' });
+  assert.ok(!spaced.includes('x.example'), spaced);
+});
+
+test('share with a junk date or junk guesses still shares a grid', () => {
+  const { answer } = L.puzzleForDate('2026-12-31');
+  assert.equal(L.prettyDate('2026-02-31'), '');
+  assert.equal(L.prettyDate('junk'), '');
+  const text = L.shareText({ dateKey: 'junk', answer, guesses: [answer] });
+  assert.ok(text.startsWith('Drydown\n1/6\n'), text);
+  assert.ok(L.shareText({ dateKey: '2026-12-31', answer, guesses: null }).includes('X/6'));
+  assert.ok(L.shareText({ dateKey: '2026-12-31', answer: null, guesses: [answer] }).includes('X/6'));
+  assert.ok(L.shareText().includes('X/6'));
+});

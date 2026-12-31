@@ -64,6 +64,9 @@ function puzzleNumber(key) {
 }
 
 function prettyDate(key) {
+  // 2026-02-31 rolled over to 3 Mar and 'junk' threw: a date that
+  // never existed has no pretty form to print.
+  if (!isDateKey(key)) return '';
   return new Intl.DateTimeFormat('en-GB', {
     timeZone: 'UTC',
     day: 'numeric',
@@ -209,7 +212,14 @@ function noteStates(answer, guesses) {
 
 const SHARE_TILES = { exact: '🟩', present: '🟨', absent: '⬛' };
 
-function shareText({ number, dateKey, answer, guesses, url }) {
+function shareText({ number, dateKey, answer, guesses, url } = {}) {
+  // Only real guesses share: seven rows shared a 7/6 that no game
+  // allows, junk rows crashed the grid, and a win buried mid-list
+  // kept sharing rows played after the game had ended. The repair
+  // pass already knows what a finished game looks like.
+  const realAnswer = Array.isArray(answer) && answer.length === ANSWER_LENGTH
+    && answer.every((id) => Object.hasOwn(NOTE_BY_ID, id));
+  guesses = realAnswer ? sanitiseGuesses(guesses, answer).guesses : [];
   // The guesses are the result; a separate won flag that disagrees
   // with them must not share an X for a solved grid (or a score
   // for an unsolved one).
@@ -223,8 +233,13 @@ function shareText({ number, dateKey, answer, guesses, url }) {
   // puzzle that never existed. Only a web link rides along — a
   // javascript: or data: string in the grid helps nobody.
   const shownNumber = isDateKey(dateKey) ? puzzleNumber(dateKey) : number;
-  const lines = [`Drydown No. ${shownNumber} — ${prettyDate(dateKey)}`, score, grid];
-  if (typeof url === 'string' && /^https?:\/\//.test(url)) lines.push(url);
+  const header = isDateKey(dateKey)
+    ? `Drydown No. ${shownNumber} — ${prettyDate(dateKey)}`
+    : 'Drydown';
+  const lines = [header, score, grid];
+  // A link with a newline in it is two lines: the second one could
+  // fake a whole other result under the real grid.
+  if (typeof url === 'string' && /^https?:\/\/\S+$/.test(url)) lines.push(url);
   return lines.join('\n');
 }
 
