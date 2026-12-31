@@ -496,8 +496,14 @@ function sanitiseStats(value) {
   stats.wins = Math.min(stats.wins, stats.played);
   stats.currentStreak = Math.min(stats.currentStreak, stats.wins);
   stats.maxStreak = Math.min(stats.maxStreak, stats.wins);
-  if (Array.isArray(value.distribution)) {
-    stats.distribution = Array.from({ length: MAX_GUESSES }, (_, i) => count(value.distribution[i]));
+  // A distribution that is present but not a list ("junk", an
+  // object, null) is corrupt, not absent: it left ten wins
+  // standing over all-zero bars, a 100% win rate the guess
+  // distribution could not account for. Only a truly absent one
+  // (an older save) leaves the wins standing, below.
+  if (Array.isArray(value.distribution) || 'distribution' in value) {
+    const recorded = Array.isArray(value.distribution) ? value.distribution : [];
+    stats.distribution = Array.from({ length: MAX_GUESSES }, (_, i) => count(recorded[i]));
     let excess = stats.distribution.reduce((sum, n) => sum + n, 0) - stats.wins;
     for (let i = MAX_GUESSES - 1; excess > 0 && i >= 0; i -= 1) {
       const trim = Math.min(excess, stats.distribution[i]);

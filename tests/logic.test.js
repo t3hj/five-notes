@@ -527,3 +527,15 @@ test('a future puzzle has no number to share', () => {
   assert.ok(shared.startsWith('Drydown\n1/6'), shared);
   assert.ok(!shared.includes('2999'), shared);
 });
+
+test('a junk distribution proves no wins', () => {
+  for (const distribution of ['junk', {}, null, 42]) {
+    const stats = L.sanitiseStats({
+      played: 10, wins: 10, currentStreak: 10, maxStreak: 10,
+      lastPlayedKey: '2026-12-31', lastWinKey: '2026-12-31', distribution,
+    });
+    assert.equal(stats.wins, 0, String(distribution));
+    assert.equal(stats.currentStreak, 0, String(distribution));
+    assert.equal(stats.lastWinKey, null, String(distribution));
+  }
+});
