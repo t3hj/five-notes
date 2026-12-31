@@ -373,6 +373,27 @@ function recordResult(stats, dateKey, won, guessCount) {
   // Same date twice never double-counts, and a clock set backwards
   // must not replay an earlier date over a later streak.
   if (stats.lastPlayedKey && dateKey <= stats.lastPlayedKey) return stats;
+  // Before today's game is counted, at most one game per earlier
+  // puzzle can stand: dateless counts at the horizon cap (today's
+  // number plus skew) recorded today printed 373 played on day
+  // 365. Trim to what the calendar allows, then count the game.
+  const earlier = puzzleNumber(dateKey) - 1;
+  if (stats.played > earlier) {
+    stats = { ...stats, distribution: [...stats.distribution], played: earlier };
+    stats.wins = Math.min(stats.wins, stats.played);
+    stats.currentStreak = Math.min(stats.currentStreak, stats.wins);
+    stats.maxStreak = Math.min(stats.maxStreak, stats.wins);
+    let excess = stats.distribution.reduce((sum, n) => sum + n, 0) - stats.wins;
+    for (let i = MAX_GUESSES - 1; excess > 0 && i >= 0; i -= 1) {
+      const trim = Math.min(excess, stats.distribution[i]);
+      stats.distribution[i] -= trim;
+      excess -= trim;
+    }
+    if (stats.wins === 0) {
+      stats.lastWinKey = null;
+      stats.currentStreak = 0;
+    }
+  }
   const next = {
     ...stats,
     distribution: [...stats.distribution],

@@ -539,3 +539,16 @@ test('a junk distribution proves no wins', () => {
     assert.equal(stats.lastWinKey, null, String(distribution));
   }
 });
+
+test('recording today cannot outrun the calendar either', () => {
+  const today = L.londonDateKey();
+  const horizon = L.puzzleNumber(today) + 7;
+  const recorded = L.recordResult({
+    played: horizon, wins: horizon, currentStreak: 0, maxStreak: horizon,
+    distribution: [0, 0, 0, 0, 0, horizon],
+  }, today, true, 1);
+  assert.equal(recorded.played, L.puzzleNumber(today));
+  assert.ok(recorded.wins <= recorded.played);
+  assert.ok(recorded.distribution.reduce((a, b) => a + b, 0) <= recorded.wins);
+  assert.ok(recorded.maxStreak <= recorded.wins);
+});
