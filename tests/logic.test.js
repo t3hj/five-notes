@@ -405,3 +405,14 @@ test('junk cannot crash scoring or print a streak nobody earned', () => {
   assert.match(L.londonDateKey(new Date('junk')), /^\d{4}-\d{2}-\d{2}$/);
   assert.ok(L.msUntilNextLondonMidnight(new Date('junk')) > 0);
 });
+
+test('a date that never existed has no puzzle of its own', () => {
+  // 2026-02-31 used to generate a second answer carrying No. 62,
+  // and a null key crashed outright. Both mean today instead.
+  assert.equal(L.puzzleForDate('2026-02-31').dateKey, L.londonDateKey());
+  assert.equal(L.puzzleForDate(null).dateKey, L.londonDateKey());
+  assert.equal(L.addDays('junk', 1), '');
+  assert.equal(L.addDays('2026-01-01', 1.5), '');
+  assert.ok(Number.isNaN(L.diffDays('junk', '2026-01-01')));
+  assert.equal(L.prettyDate('0999-01-01'), '1 Jan 999');
+});

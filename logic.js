@@ -40,7 +40,7 @@ function londonDateKey(date = new Date()) {
     day: '2-digit',
   }).formatToParts(date);
   const get = (type) => parts.find((p) => p.type === type).value;
-  return `${get('year')}-${get('month')}-${get('day')}`;
+  return `${get('year').padStart(4, '0')}-${get('month')}-${get('day')}`;
 }
 
 function parseKey(key) {
@@ -51,14 +51,20 @@ function parseKey(key) {
 function toKey(ms) {
   const d = new Date(ms);
   const pad = (n) => String(n).padStart(2, '0');
-  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+  // Years pad to four digits like months and days: 0999-01-01
+  // round-tripped to 999-01-01 and read as a date that never was.
+  return `${String(d.getUTCFullYear()).padStart(4, '0')}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 }
 
 function addDays(key, days) {
+  // Junk in, nothing out: addDays('junk', 1) returned the string
+  // 'NaN-NaN-NaN', which then travelled as if it were a date key.
+  if (!isDateKey(key) || !Number.isInteger(days)) return '';
   return toKey(parseKey(key) + days * 86400000);
 }
 
 function diffDays(fromKey, toKeyValue) {
+  if (!isDateKey(fromKey) || !isDateKey(toKeyValue)) return NaN;
   return Math.round((parseKey(toKeyValue) - parseKey(fromKey)) / 86400000);
 }
 
@@ -123,6 +129,11 @@ function mulberry32(seed) {
  * on every device, forever. Notes never repeat inside an answer.
  */
 function puzzleForDate(key) {
+  // A key that is not a real date has no puzzle: 2026-02-31
+  // generated a second, different answer carrying No. 62, and a
+  // null key crashed the board. A broken date value means today,
+  // the same fallback a broken clock gets.
+  if (!isDateKey(key)) key = londonDateKey();
   const rand = mulberry32(hashString(`drydown:${key}`));
   const pool = NOTES.map((n) => n.id);
   // Fisher-Yates with the seeded generator.
