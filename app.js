@@ -347,12 +347,15 @@
     const max = Math.max(1, ...s.distribution);
     els.distribution.innerHTML = s.distribution.map((count, i) => {
       const isToday = state.finished && state.won && state.guesses.length === i + 1;
-      const width = Math.max(8, Math.round((count / max) * 100));
+      // A bucket with no wins draws no bar: the old 8% minimum
+      // drew the same bar for zero wins as for a small count.
+      const width = count === 0 ? 0 : Math.max(8, Math.round((count / max) * 100));
       return `<div class="dist-row">
         <span aria-hidden="true">${i + 1}</span>
         <div class="dist-bar-track">
           <div class="dist-bar${isToday ? ' dist-bar--today' : ''}" style="width:${width}%"
-            role="img" aria-label="Won in ${i + 1} guesses: ${count} times">${count}</div>
+            role="img" aria-label="Won in ${i + 1} guesses: ${count} times"></div>
+          <span class="dist-count" aria-hidden="true">${count}</span>
         </div>
       </div>`;
     }).join('');
@@ -397,13 +400,13 @@
     const target = event.target;
     if (target && (target.tagName === 'TEXTAREA' || target.tagName === 'INPUT'
       || target.tagName === 'SELECT' || target.isContentEditable)) return;
-    if (event.repeat && event.key !== 'Backspace') return;
+    if (event.repeat && event.key !== 'Backspace' && event.key !== 'Delete') return;
     if (event.key === 'Enter') {
       // Let focused buttons handle their own Enter press.
       if (document.activeElement && document.activeElement.tagName === 'BUTTON') return;
       event.preventDefault();
       submitGuess();
-    } else if (event.key === 'Backspace') {
+    } else if (event.key === 'Backspace' || event.key === 'Delete') {
       event.preventDefault();
       removeLast();
     } else {

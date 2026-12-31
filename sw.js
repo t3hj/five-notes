@@ -2,7 +2,7 @@
 
 /* Drydown offline support: cache the app shell, serve it stale-while-revalidate. */
 
-const CACHE = 'drydown-v6';
+const CACHE = 'drydown-v7';
 const SHELL = [
   '.',
   'index.html',

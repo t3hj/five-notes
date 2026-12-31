@@ -296,7 +296,7 @@ h1 {
 .dialog strong { color: var(--cream); }
 .dialog-close {
   float: right;
-  width: 34px; height: 34px;
+  width: 44px; height: 44px;
   border-radius: 50%;
   border: 1px solid var(--line);
   background: transparent;
@@ -327,17 +327,13 @@ kbd {
 
 .distribution { display: grid; gap: 6px; }
 .dist-row { display: grid; grid-template-columns: 16px 1fr; align-items: center; gap: 10px; font-size: 13px; color: var(--cream-dim); }
-.dist-bar-track { height: 20px; }
+.dist-bar-track { height: 20px; display: flex; align-items: center; gap: 8px; }
 .dist-bar {
   height: 100%;
-  min-width: 26px;
-  display: flex; align-items: center; justify-content: flex-end;
-  padding-right: 8px;
   border-radius: 5px;
   background: #33402f;
-  color: var(--cream);
-  font-size: 12px; font-weight: 700;
 }
+.dist-count { color: var(--cream); font-size: 12px; font-weight: 700; }
 .dist-bar--today { background: var(--exact); color: #f4fbf2; }
 .stats-note { font-size: 12px; color: var(--muted); text-align: center; }
 
