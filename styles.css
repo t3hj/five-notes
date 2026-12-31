@@ -11,7 +11,7 @@
   --gold-bright: #e3c078;
   --exact: #2f7d4e;
   --exact-edge: #3f9c63;
-  --present: #b98a2e;
+  --present: #8f6a1d; /* dark enough for cream text at AA contrast */
   --present-edge: #d3a63f;
   --absent: #232b24;
   --danger: #d98a7a;
@@ -96,7 +96,7 @@ h1 {
 .dateline { margin: 0; color: var(--muted); font-size: 13px; letter-spacing: 0.06em; }
 
 .icon-btn {
-  width: 40px; height: 40px;
+  width: 44px; height: 44px;
   display: inline-grid;
   place-items: center;
   border-radius: 50%;
@@ -159,7 +159,7 @@ h1 {
 .tile--revealed { animation: flip 480ms ease both; animation-delay: calc(var(--i) * 90ms); }
 
 .tile-code { font-family: var(--serif); font-size: clamp(17px, 5.4vw, 24px); letter-spacing: 0.08em; line-height: 1; }
-.tile-name { font-size: clamp(8px, 2.4vw, 10px); letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.85; text-align: center; }
+.tile-name { font-size: clamp(8px, 2.4vw, 10px); letter-spacing: 0.05em; text-transform: uppercase; opacity: 0.9; overflow-wrap: anywhere; text-align: center; }
 .tile-dot { width: 7px; height: 7px; border-radius: 50%; margin-bottom: 3px; }
 .tile-mark { position: absolute; top: 4px; right: 7px; font-size: 11px; opacity: 0.9; }
 
@@ -344,6 +344,17 @@ kbd {
 @media (max-width: 420px) {
   .palette { grid-template-columns: repeat(3, 1fr); }
   .note-btn-key { display: none; }
+  /* Shorter tiles and a tighter masthead keep the palette and the
+     Guess button within reach on a phone instead of below the fold. */
+  .shell { padding-top: max(12px, env(safe-area-inset-top)); }
+  .masthead { padding-bottom: 10px; }
+  h1 { font-size: 38px; }
+  .clue { margin: 12px 0; padding: 10px 14px; }
+  .board { gap: 6px; }
+  .board-row { gap: 6px; }
+  .tile { aspect-ratio: 1 / 0.94; border-radius: 10px; }
+  .note-btn { padding: 9px 10px 8px; }
+  .controls { padding-bottom: env(safe-area-inset-bottom); }
 }
 
 @media (prefers-reduced-motion: reduce) {
