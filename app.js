@@ -45,16 +45,14 @@
     } catch (err) {
       saved = null;
     }
-    const stats = saved && saved.stats ? { ...L.emptyStats(), ...saved.stats } : L.emptyStats();
-    if (saved && saved.dateKey === todayKey && Array.isArray(saved.guesses)) {
-      return {
-        dateKey: todayKey,
-        guesses: saved.guesses.filter((g) => Array.isArray(g) && g.length === L.ANSWER_LENGTH),
-        finished: Boolean(saved.finished),
-        won: Boolean(saved.won),
-        stats,
-        firstVisit: false,
-      };
+    const usable = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : null;
+    const stats = L.sanitiseStats(usable && usable.stats);
+    if (usable && usable.dateKey === todayKey) {
+      // Finished and won are worked out from the guesses, never taken
+      // from storage: a stale or edited flag must not share a result
+      // that never happened or lock a game that is still playable.
+      const repaired = L.sanitiseGuesses(usable.guesses, L.puzzleForDate(todayKey).answer);
+      return { dateKey: todayKey, ...repaired, stats, firstVisit: false };
     }
     return {
       dateKey: todayKey,
@@ -62,7 +60,7 @@
       finished: false,
       won: false,
       stats,
-      firstVisit: !saved,
+      firstVisit: !usable,
     };
   }
 

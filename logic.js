@@ -260,6 +260,59 @@ function recordResult(stats, dateKey, won, guessCount) {
   return next;
 }
 
+/* ---------- saved-state repair ---------- */
+
+/*
+ * Anything in localStorage can be stale, hand-edited or written by an
+ * older version, so it is repaired here rather than trusted: unknown
+ * notes would crash the board, a lying finished flag would share a
+ * result that never happened, and a mangled distribution would render
+ * NaN-width bars. The guesses themselves are the source of truth.
+ */
+function isDateKey(key) {
+  return typeof key === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(key)
+    && toKey(parseKey(key)) === key;
+}
+
+function sanitiseGuesses(value, answer) {
+  const guesses = [];
+  if (!Array.isArray(value)) return { guesses, finished: false, won: false };
+  for (const guess of value) {
+    if (guesses.length >= MAX_GUESSES) break;
+    if (!Array.isArray(guess) || guess.length !== ANSWER_LENGTH) continue;
+    if (!guess.every((id) => Object.hasOwn(NOTE_BY_ID, id))) continue;
+    guesses.push([...guess]);
+    if (isWin(scoreGuess(answer, guess))) break;
+  }
+  const won = guesses.length > 0 && isWin(scoreGuess(answer, guesses[guesses.length - 1]));
+  return { guesses, finished: won || guesses.length >= MAX_GUESSES, won };
+}
+
+function sanitiseStats(value) {
+  const stats = emptyStats();
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return stats;
+  const count = (n) => (Number.isInteger(n) && n > 0 ? n : 0);
+  stats.played = count(value.played);
+  stats.wins = Math.min(count(value.wins), stats.played);
+  stats.currentStreak = Math.min(count(value.currentStreak), stats.wins);
+  stats.maxStreak = Math.max(count(value.maxStreak), stats.currentStreak);
+  stats.lastPlayedKey = isDateKey(value.lastPlayedKey) ? value.lastPlayedKey : null;
+  stats.lastWinKey = isDateKey(value.lastWinKey) ? value.lastWinKey : null;
+  if (stats.lastWinKey && stats.lastPlayedKey && stats.lastWinKey > stats.lastPlayedKey) {
+    stats.lastWinKey = null;
+  }
+  if (Array.isArray(value.distribution)) {
+    stats.distribution = Array.from({ length: MAX_GUESSES }, (_, i) => count(value.distribution[i]));
+    let excess = stats.distribution.reduce((sum, n) => sum + n, 0) - stats.wins;
+    for (let i = MAX_GUESSES - 1; excess > 0 && i >= 0; i -= 1) {
+      const trim = Math.min(excess, stats.distribution[i]);
+      stats.distribution[i] -= trim;
+      excess -= trim;
+    }
+  }
+  return stats;
+}
+
 /* A streak only counts as live if the last win was today or yesterday. */
 function liveStreak(stats, todayKey) {
   if (!stats.lastWinKey) return 0;
@@ -289,6 +342,9 @@ const api = {
   emptyStats,
   recordResult,
   liveStreak,
+  isDateKey,
+  sanitiseGuesses,
+  sanitiseStats,
 };
 
 if (typeof module !== 'undefined' && module.exports) {

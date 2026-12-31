@@ -165,3 +165,46 @@ test('clue never crowns a tied family as the lean or the edge', () => {
     'An even blend: floral, fresh, gourmand, green, warm.',
   );
 });
+
+test('saved guesses are repaired, and finished/won come from the guesses', () => {
+  const answer = ['rose', 'amber', 'cedar', 'musk', 'fig'];
+  // Unknown notes and short guesses drop out instead of crashing the board.
+  const repaired = L.sanitiseGuesses([
+    ['rose', 'amber', 'cedar', 'musk', 'nope'],
+    ['rose', 'amber'],
+    ['amber', 'rose', 'cedar', 'musk', 'fig'],
+  ], answer);
+  assert.deepEqual(repaired.guesses, [['amber', 'rose', 'cedar', 'musk', 'fig']]);
+  assert.equal(repaired.finished, false);
+  assert.equal(repaired.won, false);
+  // Guesses after a win are trimmed; the win itself finishes the game.
+  const won = L.sanitiseGuesses([answer, answer, answer], answer);
+  assert.equal(won.guesses.length, 1);
+  assert.deepEqual([won.finished, won.won], [true, true]);
+  // Six losing guesses finish the game, a seventh is ignored.
+  const lost = L.sanitiseGuesses(
+    Array.from({ length: 7 }, () => ['vanilla', 'iris', 'coffee', 'leather', 'jasmine']),
+    answer,
+  );
+  assert.equal(lost.guesses.length, 6);
+  assert.deepEqual([lost.finished, lost.won], [true, false]);
+  assert.deepEqual(L.sanitiseGuesses('junk', answer), { guesses: [], finished: false, won: false });
+});
+
+test('saved stats are repaired instead of trusted', () => {
+  const stats = L.sanitiseStats({
+    played: 2, wins: 9, currentStreak: 7, maxStreak: 1,
+    lastPlayedKey: '2026-02-30', lastWinKey: 'not-a-date',
+    distribution: [5, -1, 'x', 2.5, 0, 0, 99],
+  });
+  assert.equal(stats.played, 2);
+  assert.equal(stats.wins, 2, 'wins cannot exceed games played');
+  assert.equal(stats.currentStreak, 2);
+  assert.ok(stats.maxStreak >= stats.currentStreak);
+  assert.equal(stats.lastPlayedKey, null, 'impossible dates are dropped');
+  assert.equal(stats.lastWinKey, null);
+  assert.equal(stats.distribution.length, 6);
+  assert.ok(stats.distribution.reduce((a, b) => a + b, 0) <= stats.wins);
+  assert.deepEqual(L.sanitiseStats(null), L.emptyStats());
+  assert.deepEqual(L.sanitiseStats([1, 2]), L.emptyStats());
+});
