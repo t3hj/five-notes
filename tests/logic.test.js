@@ -505,3 +505,18 @@ test('dateless records still cannot outrun the calendar', () => {
   assert.equal(future.lastWinKey, null);
   assert.equal(future.currentStreak, 0);
 });
+
+test('a share link carries no invisible marks either', () => {
+  const answer = L.puzzleForDate('2026-01-01').answer;
+  const base = { dateKey: '2026-01-01', answer, guesses: [answer] };
+  for (const url of [
+    'https://example.com/dry\u200bdown',
+    'https://exam\u200bple.com/game',
+    'https://example.com/game\u00ad',
+    'https://example.com/\u{e0020}game',
+  ]) {
+    assert.ok(!L.shareText({ ...base, url }).includes('example.com'), url);
+  }
+  assert.ok(L.shareText({ ...base, url: 'https://example.com/game' })
+    .endsWith('https://example.com/game'));
+});

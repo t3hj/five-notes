@@ -296,10 +296,12 @@ function shareText({ number, dateKey, answer, guesses, url } = {}) {
   // fake a whole other result under the real grid. A link carrying
   // a username and password (a game hosted behind basic auth)
   // would share the credential with the grid, and bidi controls
-  // can make the printed link read as a different address.
+  // can make the printed link read as a different address. The
+  // other invisible marks ride along percent-encoded, so the
+  // shared link is not the address it appears to be either.
   let shareUrl = null;
   if (typeof url === 'string' && /^https?:\/\/\S+$/.test(url)
-    && !/[\u202a-\u202e\u2066-\u2069]/.test(url)) {
+    && !/[\u00ad\u034f\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff\ufff9-\ufffb\u{e0001}\u{e0020}-\u{e007f}]/u.test(url)) {
     try {
       const parsed = new URL(url);
       // The query and fragment never ride along: a link opened
