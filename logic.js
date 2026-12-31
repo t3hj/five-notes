@@ -238,7 +238,9 @@ function emptyStats() {
  * Playing the same date twice never double-counts.
  */
 function recordResult(stats, dateKey, won, guessCount) {
-  if (stats.lastPlayedKey === dateKey) return stats;
+  // Same date twice never double-counts, and a clock set backwards
+  // must not replay an earlier date over a later streak.
+  if (stats.lastPlayedKey && dateKey <= stats.lastPlayedKey) return stats;
   const next = {
     ...stats,
     distribution: [...stats.distribution],
@@ -317,7 +319,8 @@ function sanitiseStats(value) {
 function liveStreak(stats, todayKey) {
   if (!stats.lastWinKey) return 0;
   const gap = diffDays(stats.lastWinKey, todayKey);
-  return gap === 0 || gap === 1 ? stats.currentStreak : 0;
+  // A negative gap is a clock set backwards, not a missed day.
+  return gap <= 1 ? stats.currentStreak : 0;
 }
 
 const api = {

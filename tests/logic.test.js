@@ -208,3 +208,14 @@ test('saved stats are repaired instead of trusted', () => {
   assert.deepEqual(L.sanitiseStats(null), L.emptyStats());
   assert.deepEqual(L.sanitiseStats([1, 2]), L.emptyStats());
 });
+
+test('stats: a clock set backwards cannot replay over a streak', () => {
+  let s = L.emptyStats();
+  s = L.recordResult(s, '2026-12-30', true, 3);
+  s = L.recordResult(s, '2026-12-31', true, 3);
+  const replayed = L.recordResult(s, '2026-12-29', true, 3);
+  assert.equal(replayed.played, 2);
+  assert.equal(replayed.currentStreak, 2);
+  assert.equal(replayed.lastWinKey, '2026-12-31');
+  assert.equal(L.liveStreak(s, '2026-12-28'), 2, 'clock skew does not kill a streak');
+});
