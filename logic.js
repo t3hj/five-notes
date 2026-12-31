@@ -242,6 +242,15 @@ function emptyStats() {
  * Playing the same date twice never double-counts.
  */
 function recordResult(stats, dateKey, won, guessCount) {
+  // Repair first: junk stats used to crash on the distribution
+  // spread, and an impossible date or a win in zero guesses was
+  // recorded as fact, leaving wins the distribution could not
+  // account for. Neither is a finished game.
+  stats = sanitiseStats(stats);
+  if (!isDateKey(dateKey)) return stats;
+  if (won && !(Number.isInteger(guessCount) && guessCount >= 1 && guessCount <= MAX_GUESSES)) {
+    return stats;
+  }
   // Same date twice never double-counts, and a clock set backwards
   // must not replay an earlier date over a later streak.
   if (stats.lastPlayedKey && dateKey <= stats.lastPlayedKey) return stats;
@@ -257,9 +266,7 @@ function recordResult(stats, dateKey, won, guessCount) {
     next.currentStreak = continued ? stats.currentStreak + 1 : 1;
     next.maxStreak = Math.max(stats.maxStreak, next.currentStreak);
     next.lastWinKey = dateKey;
-    if (guessCount >= 1 && guessCount <= MAX_GUESSES) {
-      next.distribution[guessCount - 1] += 1;
-    }
+    next.distribution[guessCount - 1] += 1;
   } else {
     next.currentStreak = 0;
   }
@@ -311,6 +318,16 @@ function sanitiseStats(value) {
   stats.lastWinKey = isDateKey(value.lastWinKey) ? value.lastWinKey : null;
   if (stats.lastWinKey && stats.lastPlayedKey && stats.lastWinKey > stats.lastPlayedKey) {
     stats.lastWinKey = null;
+  }
+  // The dates and the streak must tell the same story: a last win
+  // with no wins behind it, a current streak with no last win, and
+  // a streak still standing after a later played day (that day was
+  // a loss, or it would be the last win) are all hand-edited
+  // contradictions the stats dialog would print as records.
+  if (stats.wins === 0) stats.lastWinKey = null;
+  if (!stats.lastWinKey) stats.currentStreak = 0;
+  if (stats.lastWinKey && stats.lastPlayedKey && stats.lastPlayedKey > stats.lastWinKey) {
+    stats.currentStreak = 0;
   }
   if (Array.isArray(value.distribution)) {
     stats.distribution = Array.from({ length: MAX_GUESSES }, (_, i) => count(value.distribution[i]));

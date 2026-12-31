@@ -199,7 +199,7 @@ test('saved stats are repaired instead of trusted', () => {
   });
   assert.equal(stats.played, 2);
   assert.equal(stats.wins, 2, 'wins cannot exceed games played');
-  assert.equal(stats.currentStreak, 2);
+  assert.equal(stats.currentStreak, 0, 'no valid last-win date, no current streak');
   assert.ok(stats.maxStreak >= stats.currentStreak);
   assert.equal(stats.lastPlayedKey, null, 'impossible dates are dropped');
   assert.equal(stats.lastWinKey, null);
@@ -236,4 +236,35 @@ test('share score comes from the guesses, not a flag beside them', () => {
     guesses: [['fig', 'iris', 'musk', 'cedar', 'amber']], won: true,
   });
   assert.match(unsolved, /\nX\/6\n/);
+});
+
+test('repaired stats cannot contradict their own dates', () => {
+  // A later played day after the last win was a loss: no streak
+  // survives it, however the stored currentStreak reads.
+  const afterLoss = L.sanitiseStats({
+    played: 2, wins: 1, currentStreak: 1, maxStreak: 1,
+    lastPlayedKey: '2026-01-02', lastWinKey: '2026-01-01',
+    distribution: [1, 0, 0, 0, 0, 0],
+  });
+  assert.equal(afterLoss.currentStreak, 0);
+  assert.equal(afterLoss.maxStreak, 1);
+  // No wins, no last win; no last win, no current streak.
+  const noWins = L.sanitiseStats({
+    played: 1, wins: 0, currentStreak: 1,
+    lastPlayedKey: '2026-01-01', lastWinKey: '2026-01-01',
+  });
+  assert.equal(noWins.lastWinKey, null);
+  assert.equal(noWins.currentStreak, 0);
+  const noDate = L.sanitiseStats({ played: 5, wins: 5, currentStreak: 5, maxStreak: 5 });
+  assert.equal(noDate.currentStreak, 0);
+  assert.equal(noDate.maxStreak, 5, 'best streak can stand without its dates');
+});
+
+test('recording a result repairs junk and refuses impossible games', () => {
+  assert.deepEqual(L.recordResult({}, '2026-02-31', true, 1), L.emptyStats());
+  assert.deepEqual(L.recordResult(null, '2026-01-01', true, 0), L.emptyStats());
+  assert.deepEqual(L.recordResult(null, '2026-01-01', true, 7), L.emptyStats());
+  const counted = L.recordResult(null, '2026-01-01', true, 3);
+  assert.equal(counted.played, 1);
+  assert.deepEqual(counted.distribution, [0, 0, 1, 0, 0, 0]);
 });
