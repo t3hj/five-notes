@@ -136,6 +136,7 @@
         data-note="${note.id}" ${state.finished ? 'disabled' : ''}
         aria-label="Add ${note.name}${stateLabel}. Key ${KEYS[i]}">
         <span class="note-btn-key" aria-hidden="true">${KEYS[i]}</span>
+        ${s === 'exact' || s === 'present' ? `<span class="note-btn-mark" aria-hidden="true">${s === 'exact' ? '✓' : '◐'}</span>` : ''}
         <span class="note-btn-name">${note.name}</span>
         <span class="note-btn-meta"><span class="note-btn-dot" style="background:${note.hue}"></span>${note.family}</span>
       </button>`;
@@ -268,7 +269,11 @@
     saveState();
     renderAll();
     if (state.finished) {
-      window.setTimeout(() => els.result.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 650);
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.setTimeout(() => {
+        els.result.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' });
+        els.resultTitle.focus({ preventScroll: true });
+      }, reduceMotion ? 0 : 650);
     }
   }
 
@@ -380,6 +385,7 @@
   document.addEventListener('keydown', (event) => {
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     if (els.howDialog.open || els.statsDialog.open) return;
+    if (event.repeat && event.key !== 'Backspace') return;
     if (event.key === 'Enter') {
       // Let focused buttons handle their own Enter press.
       if (document.activeElement && document.activeElement.tagName === 'BUTTON') return;
