@@ -132,6 +132,12 @@
   }
 
   function renderPalette() {
+    // Rebuilding the palette drops keyboard focus to the page
+    // body after every guess; put it back on the same note.
+    const focusedNote = document.activeElement
+      && els.palette.contains(document.activeElement)
+      ? document.activeElement.dataset.note
+      : null;
     const states = L.noteStates(puzzle.answer, state.guesses);
     els.palette.innerHTML = L.NOTES.map((note, i) => {
       const s = states[note.id];
@@ -150,6 +156,10 @@
     els.palette.querySelectorAll('.note-btn').forEach((btn) => {
       btn.addEventListener('click', () => addNote(btn.dataset.note));
     });
+    if (focusedNote && !state.finished) {
+      const again = els.palette.querySelector(`[data-note="${focusedNote}"]`);
+      if (again) again.focus({ preventScroll: true });
+    }
   }
 
   function renderHeader() {

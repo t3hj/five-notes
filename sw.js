@@ -2,7 +2,7 @@
 
 /* Drydown offline support: cache the app shell, serve it stale-while-revalidate. */
 
-const CACHE = 'drydown-v7';
+const CACHE = 'drydown-v8';
 const SHELL = [
   '.',
   'index.html',
@@ -40,11 +40,25 @@ self.addEventListener('fetch', (event) => {
         .then((response) => {
           if (response.ok) {
             const copy = response.clone();
-            caches.open(CACHE).then((cache) => cache.put(request, copy));
+            // Cache under the plain path: a shared link's tracking
+            // query used to mint a fresh cache entry per visit.
+            const key = new URL(request.url);
+            key.search = '';
+            key.hash = '';
+            caches.open(CACHE).then((cache) => cache.put(key.toString(), copy));
           }
           return response;
         })
-        .catch(() => cached);
+        .catch(async () => {
+          if (cached) return cached;
+          // Offline at an address the cache never stored (a shared
+          // link with a path): serve the shell, not a browser error.
+          if (request.mode === 'navigate') {
+            const shell = await caches.match('index.html', { ignoreSearch: true });
+            if (shell) return shell;
+          }
+          throw new Error('offline and not cached');
+        });
       return cached || network;
     }),
   );
