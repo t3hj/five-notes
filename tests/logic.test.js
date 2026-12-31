@@ -442,3 +442,14 @@ test('only a real answer can be won, and stats prove their wins', () => {
   assert.equal(preEpoch.lastWinKey, null);
   assert.equal(preEpoch.currentStreak, 0);
 });
+
+test('a share link carries no password and no bidi tricks', () => {
+  const answer = L.puzzleForDate('2026-01-01').answer;
+  const base = { dateKey: '2026-01-01', answer, guesses: [answer] };
+  assert.ok(!L.shareText({ ...base, url: 'https://user:secret@example.com/game' })
+    .includes('secret'));
+  assert.ok(!L.shareText({ ...base, url: 'https://example.com/\u202eabc' })
+    .includes('example.com'));
+  assert.ok(L.shareText({ ...base, url: 'https://example.com/game' })
+    .endsWith('https://example.com/game'));
+});

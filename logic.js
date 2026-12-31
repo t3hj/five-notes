@@ -290,8 +290,19 @@ function shareText({ number, dateKey, answer, guesses, url } = {}) {
     : 'Drydown';
   const lines = repaired.finished ? [header, score, grid] : [header];
   // A link with a newline in it is two lines: the second one could
-  // fake a whole other result under the real grid.
-  if (typeof url === 'string' && /^https?:\/\/\S+$/.test(url)) lines.push(url);
+  // fake a whole other result under the real grid. A link carrying
+  // a username and password (a game hosted behind basic auth)
+  // would share the credential with the grid, and bidi controls
+  // can make the printed link read as a different address.
+  let shareUrl = null;
+  if (typeof url === 'string' && /^https?:\/\/\S+$/.test(url)
+    && !/[\u202a-\u202e\u2066-\u2069]/.test(url)) {
+    try {
+      const parsed = new URL(url);
+      if (!parsed.username && !parsed.password) shareUrl = url;
+    } catch { /* not a link after all */ }
+  }
+  if (shareUrl) lines.push(shareUrl);
   return lines.join('\n');
 }
 
