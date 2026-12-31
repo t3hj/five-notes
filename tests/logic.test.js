@@ -219,3 +219,8 @@ test('stats: a clock set backwards cannot replay over a streak', () => {
   assert.equal(replayed.lastWinKey, '2026-12-31');
   assert.equal(L.liveStreak(s, '2026-12-28'), 2, 'clock skew does not kill a streak');
 });
+
+test('repaired stats cannot claim a best streak beyond the wins', () => {
+  const stats = L.sanitiseStats({ played: 2, wins: 1, currentStreak: 1, maxStreak: 999 });
+  assert.equal(stats.maxStreak, 1);
+});

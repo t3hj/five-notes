@@ -297,7 +297,12 @@ function sanitiseStats(value) {
   stats.played = count(value.played);
   stats.wins = Math.min(count(value.wins), stats.played);
   stats.currentStreak = Math.min(count(value.currentStreak), stats.wins);
-  stats.maxStreak = Math.max(count(value.maxStreak), stats.currentStreak);
+  // A best streak cannot exceed the wins it was built from: a
+  // hand-edited 999 beside one win rendered as a real record.
+  stats.maxStreak = Math.min(
+    Math.max(count(value.maxStreak), stats.currentStreak),
+    stats.wins,
+  );
   stats.lastPlayedKey = isDateKey(value.lastPlayedKey) ? value.lastPlayedKey : null;
   stats.lastWinKey = isDateKey(value.lastWinKey) ? value.lastWinKey : null;
   if (stats.lastWinKey && stats.lastPlayedKey && stats.lastWinKey > stats.lastPlayedKey) {
