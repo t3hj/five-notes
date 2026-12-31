@@ -328,7 +328,11 @@ test('repaired stats cannot block a game that was never played', () => {
 test('a streak from the far future is not a live streak', () => {
   assert.equal(L.liveStreak(null, '2026-12-31'), 0);
   assert.equal(L.liveStreak({ lastWinKey: '2999-01-01', currentStreak: 5 }, '2026-12-31'), 0);
-  assert.equal(L.liveStreak({ lastWinKey: '2027-01-01', currentStreak: 5 }, '2026-12-31'), 5);
+  assert.equal(L.liveStreak({
+    played: 5, wins: 5, currentStreak: 5, maxStreak: 5,
+    lastPlayedKey: '2027-01-01', lastWinKey: '2027-01-01',
+    distribution: [5, 0, 0, 0, 0, 0],
+  }, '2026-12-31'), 5);
   assert.equal(L.liveStreak({ lastWinKey: 'junk', currentStreak: 5 }, '2026-12-31'), 0);
 });
 
@@ -380,4 +384,24 @@ test('share cannot invent a loss, a negative number or a repeated answer', () =>
     guesses: [['rose', 'rose', 'rose', 'rose', 'rose']],
   });
   assert.ok(!repeated.includes('1/6'), repeated);
+});
+
+test('junk cannot crash scoring or print a streak nobody earned', () => {
+  assert.deepEqual(L.scoreGuess(null, ['rose']), []);
+  assert.deepEqual(
+    L.scoreGuess(['rose', 'fig', 'iris', 'musk', 'amber'], null),
+    ['absent', 'absent', 'absent', 'absent', 'absent'],
+  );
+  const answer = L.puzzleForDate('2026-12-31').answer;
+  assert.deepEqual(L.noteStates(answer, [['__proto__', 'nope', 'x', 'y', 'z', 'extra']]), {});
+  assert.equal(L.clueFor(['rose', 'rose', 'jasmine', 'fig', 'iris']),
+    L.clueFor(['rose', 'jasmine', 'fig', 'iris']));
+  assert.equal(L.liveStreak({ lastWinKey: '2026-12-31', currentStreak: '99' }, '2026-12-31'), 0);
+  assert.equal(L.liveStreak({
+    played: 1, wins: 1, currentStreak: 50, maxStreak: 50,
+    lastPlayedKey: '2026-12-31', lastWinKey: '2026-12-31',
+    distribution: [1, 0, 0, 0, 0, 0],
+  }, '2026-12-31'), 1);
+  assert.match(L.londonDateKey(new Date('junk')), /^\d{4}-\d{2}-\d{2}$/);
+  assert.ok(L.msUntilNextLondonMidnight(new Date('junk')) > 0);
 });

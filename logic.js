@@ -30,6 +30,9 @@ const EPOCH_KEY = '2026-01-01'; // Drydown No. 1
 /* ---------- dates (Europe/London) ---------- */
 
 function londonDateKey(date = new Date()) {
+  // An invalid Date threw out of formatToParts and took the whole
+  // board with it; a broken clock value means "today" instead.
+  if (!(date instanceof Date) || Number.isNaN(date.getTime())) date = new Date();
   const parts = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Europe/London',
     year: 'numeric',
@@ -77,6 +80,7 @@ function prettyDate(key) {
 
 /* Milliseconds from `date` until the next London midnight. */
 function msUntilNextLondonMidnight(date = new Date()) {
+  if (!(date instanceof Date) || Number.isNaN(date.getTime())) date = new Date();
   const todayKey = londonDateKey(date);
   // Find the UTC instant of London midnight tonight by stepping from a
   // known anchor: London is UTC or UTC+1, so probe both candidates.
@@ -140,7 +144,11 @@ function clueFor(answer) {
   const counts = new Map();
   // An unknown note has no family to clue: it crashed the header
   // instead of simply not being part of the blend.
-  const known = Array.isArray(answer) ? answer.filter((id) => Object.hasOwn(NOTE_BY_ID, id)) : [];
+  // A repeated note is one note in the blend, not two: duplicates
+  // crowned a family the answer only contains once.
+  const known = Array.isArray(answer)
+    ? [...new Set(answer.filter((id) => Object.hasOwn(NOTE_BY_ID, id)))]
+    : [];
   if (!known.length) return 'A mystery profile.';
   for (const id of known) {
     const family = NOTE_BY_ID[id].family;
@@ -172,6 +180,10 @@ function clueFor(answer) {
  * Returns an array of 'exact' | 'present' | 'absent'.
  */
 function scoreGuess(answer, guess) {
+  // Junk in, absent out: a null answer or guess threw, and a
+  // guess longer than the answer scored tiles that do not exist.
+  if (!Array.isArray(answer)) return [];
+  if (!Array.isArray(guess)) guess = [];
   const result = new Array(answer.length).fill('absent');
   const remaining = new Map();
 
@@ -206,9 +218,11 @@ function noteStates(answer, guesses) {
   const states = {};
   if (!Array.isArray(answer) || !Array.isArray(guesses)) return states;
   for (const guess of guesses) {
-    if (!Array.isArray(guess)) continue;
+    if (!Array.isArray(guess) || guess.length !== answer.length) continue;
     const scored = scoreGuess(answer, guess);
     guess.forEach((id, i) => {
+      // Unknown ids are not notes and get no palette state.
+      if (!Object.hasOwn(NOTE_BY_ID, id)) return;
       if (states[id] === undefined || rank[scored[i]] > rank[states[id]]) {
         states[id] = scored[i];
       }
@@ -407,7 +421,12 @@ function sanitiseStats(value) {
 
 /* A streak only counts as live if the last win was today or yesterday. */
 function liveStreak(stats, todayKey) {
-  if (!stats || !isDateKey(stats.lastWinKey) || !isDateKey(todayKey)) return 0;
+  if (!isDateKey(todayKey)) return 0;
+  // The streak printed is the repaired one: a hand-edited
+  // currentStreak of "99", -5 or 50 beside one win rendered as a
+  // record in the header and the stats dialog alike.
+  stats = sanitiseStats(stats);
+  if (!isDateKey(stats.lastWinKey)) return 0;
   const gap = diffDays(stats.lastWinKey, todayKey);
   // A negative gap is a clock set backwards, not a missed day —
   // up to a week of skew. A last win years in the future is
