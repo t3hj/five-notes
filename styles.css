@@ -262,6 +262,12 @@ h1 {
 }
 .chip-dot { width: 8px; height: 8px; border-radius: 50%; }
 .result-actions { display: flex; gap: 8px; max-width: 380px; margin: 0 auto; }
+".share-fallback {
+  width: 100%; min-height: 132px; margin-top: 16px; padding: 12px;
+  border: 1px solid var(--line); border-radius: 12px;
+  background: var(--bg); color: var(--cream);
+  font-family: var(--sans); font-size: 14px; line-height: 1.5; resize: vertical;
+}
 .countdown { margin: 16px 0 0; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
 .countdown-note { font-size: 12px; }
 

@@ -29,6 +29,7 @@
     resultLine: $('resultLine'),
     answerChips: $('answerChips'),
     share: $('shareBtn'),
+    shareFallback: $('shareFallback'),
     countdown: $('countdown'),
     howDialog: $('howDialog'),
     statsDialog: $('statsDialog'),
@@ -274,6 +275,7 @@
   /* ---------- share ---------- */
 
   async function shareResult() {
+    if (!state.finished) return;
     const url = window.location.protocol.startsWith('http')
       ? window.location.href.split(/[?#]/)[0]
       : '';
@@ -285,24 +287,33 @@
       won: state.won,
       url,
     });
+    // On a phone the share sheet is the point of the grid; clipboard
+    // is the desktop route. Cancelling the sheet is not a failure and
+    // must not fall through to copying behind the player's back.
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: 'Drydown', text });
+        say('Shared — see if anyone beats it.');
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
     try {
       await navigator.clipboard.writeText(text);
+      els.shareFallback.hidden = true;
       say('Copied — paste your grid anywhere.');
       els.share.textContent = 'Copied';
       window.setTimeout(() => { els.share.textContent = 'Share result'; }, 2000);
+      return;
     } catch (err) {
-      const area = document.createElement('textarea');
-      area.value = text;
-      area.setAttribute('readonly', '');
-      area.style.position = 'fixed';
-      area.style.opacity = '0';
-      document.body.appendChild(area);
-      area.select();
-      let copied = false;
-      try { copied = document.execCommand('copy'); } catch (e) { copied = false; }
-      area.remove();
-      say(copied ? 'Copied — paste your grid anywhere.' : 'Copy failed — long-press to copy your grid from the stats.', !copied);
+      /* Clipboard unavailable: show the text so it can be copied by hand. */
     }
+    els.shareFallback.value = text;
+    els.shareFallback.hidden = false;
+    els.shareFallback.focus();
+    els.shareFallback.select();
+    say('Copy your grid from the box below.', true);
   }
 
   /* ---------- stats dialog ---------- */
