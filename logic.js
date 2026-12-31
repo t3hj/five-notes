@@ -299,7 +299,14 @@ function shareText({ number, dateKey, answer, guesses, url } = {}) {
     && !/[\u202a-\u202e\u2066-\u2069]/.test(url)) {
     try {
       const parsed = new URL(url);
-      if (!parsed.username && !parsed.password) shareUrl = url;
+      // The query and fragment never ride along: a link opened
+      // from a tokenised address (?token=…, #access_token=…)
+      // would share the credential with the grid. The app strips
+      // them already; the share text must not rely on its caller.
+      parsed.search = '';
+      parsed.hash = '';
+      const plain = parsed.toString();
+      if (!parsed.username && !parsed.password && plain.length <= 500) shareUrl = plain;
     } catch { /* not a link after all */ }
   }
   if (shareUrl) lines.push(shareUrl);

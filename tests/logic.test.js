@@ -465,3 +465,11 @@ test('the service worker only touches its own caches and shell', () => {
   assert.match(sw, /cacheName: CACHE/);
   assert.ok(!/keys\.filter\(\(k\) => k !== CACHE\)/.test(sw));
 });
+
+test('a share link carries no token in its query or fragment', () => {
+  const answer = L.puzzleForDate('2026-01-01').answer;
+  const base = { dateKey: '2026-01-01', answer, guesses: [answer] };
+  const shared = L.shareText({ ...base, url: 'https://example.com/game?token=abc#access_token=xyz' });
+  assert.ok(shared.endsWith('https://example.com/game'), shared);
+  assert.ok(!shared.includes('abc') && !shared.includes('xyz'), shared);
+});
