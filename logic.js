@@ -127,7 +127,12 @@ function puzzleForDate(key) {
   return { dateKey: key, number: puzzleNumber(key), answer, clue: clueFor(answer) };
 }
 
-/* A soft hint from the families present, without giving away order. */
+/*
+ * A soft hint from the families present, without giving away order.
+ * It names every family in the blend and never crowns a tied family
+ * as the lean or the edge: with five notes the shapes are 2-2-1,
+ * 2-1-1-1 or five different families, and the wording matches.
+ */
 function clueFor(answer) {
   const counts = new Map();
   for (const id of answer) {
@@ -135,10 +140,20 @@ function clueFor(answer) {
     counts.set(family, (counts.get(family) || 0) + 1);
   }
   const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const list = (families) => (families.length < 3
+    ? families.join(' and ')
+    : `${families.slice(0, -1).join(', ')} and ${families[families.length - 1]}`);
   const [top, second] = ranked;
-  if (top[1] >= 2 && second) return `Leans ${top[0]}, with a ${second[0]} edge.`;
-  if (top[1] >= 2) return `A mostly ${top[0]} profile.`;
-  return `An even blend: ${ranked.map(([f]) => f).join(', ')}.`;
+  if (!second) return `A mostly ${top[0]} profile.`;
+  if (top[1] === second[1] && ranked.every(([, count]) => count === top[1])) {
+    return `An even blend: ${ranked.map(([f]) => f).join(', ')}.`;
+  }
+  if (top[1] === second[1]) {
+    const tied = ranked.filter(([, count]) => count === top[1]).map(([f]) => f);
+    const rest = ranked.filter(([, count]) => count !== top[1]).map(([f]) => f);
+    return `Split between ${list(tied)}${rest.length ? `, with ${list(rest)} in support` : ''}.`;
+  }
+  return `Leans ${top[0]}, with ${list(ranked.slice(1).map(([f]) => f))} in support.`;
 }
 
 /* ---------- scoring ---------- */

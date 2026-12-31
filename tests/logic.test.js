@@ -145,5 +145,23 @@ test('stats: a loss breaks the streak, a gap restarts it, no double-count', () =
 test('clue mentions families, never note names', () => {
   const clue = L.clueFor(['amber', 'leather', 'cedar', 'sandalwood', 'musk']);
   assert.match(clue, /warm|woody/);
-  assert.ok(!/amber|leather|cedar|sandalwood|musk/i.test(clue));
+  assert.ok(!/\b(amber|leather|cedar|sandalwood|musk)\b/i.test(clue));
+});
+
+test('clue never crowns a tied family as the lean or the edge', () => {
+  // 2 warm + 2 woody + 1 musky: an even split, not a warm lean.
+  assert.equal(
+    L.clueFor(['amber', 'leather', 'cedar', 'sandalwood', 'musk']),
+    'Split between warm and woody, with musky in support.',
+  );
+  // 2 woody + fresh, powdery and warm singles: no single "edge".
+  assert.equal(
+    L.clueFor(['iris', 'bergamot', 'cedar', 'sandalwood', 'amber']),
+    'Leans woody, with fresh, powdery and warm in support.',
+  );
+  // Five different families stay an even blend naming all five.
+  assert.equal(
+    L.clueFor(['fig', 'rose', 'leather', 'bergamot', 'coffee']),
+    'An even blend: floral, fresh, gourmand, green, warm.',
+  );
 });
