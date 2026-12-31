@@ -69,8 +69,7 @@ works, except offline install and clipboard need a real web address.
 
 Netlify or Vercel free tiers work just as well — drag the folder in, done.
 
-When shipping an update, bump the cache name in `sw.js` (`drydown-v2` →
-`drydown-v3`) so installed copies pick up the new files.
+When shipping an update, bump the cache name in `sw.js` (currently `drydown-v3`) so installed copies pick up the new files.
 
 ## Before launch checklist
 
@@ -100,3 +99,31 @@ cannot be changed after the fact. Puzzle No. 1 is 1 January 2026.
 - A weekly "hard profile" with a wider note palette.
 - Seasonal note sets (summer citrus week, winter amber week).
 - Link each day's reveal to matching fragrances in Sillage.
+
+## Name options (checked in this workspace only)
+
+"Drydown" appears elsewhere in the workspace only as the ordinary
+fragrance term, never as another product or game. Alternatives if a
+trademark/app-store check (not done here) rules it out: **Sillage
+Daily** (ties to the existing audience, but risks cannibalising the
+app's name), **Five Notes**, **The Dry Down**, **Note Order**,
+**Base Notes**. Drydown stays the pick: short, ownable, and it means
+exactly what the game does — a scent revealing itself over time.
+
+## Difficulty, measured
+
+Simulated with a clue-aware candidate-elimination solver over 60
+sampled days: wins in 1–5 guesses, average 3.1, never a loss. A human
+without a solver plays worse than that, so six tries should feel
+generous-but-losable — right for a shareable daily, where most grids
+posted should be wins. If real play proves too easy, the lever is the
+clue (name fewer families), not fewer guesses. Over three years of
+seeded days there are no back-to-back repeat answers.
+
+## Decisions for Tehj
+
+1. Publish as-is on GitHub Pages (steps above), or hold until Sillage
+   can link it on launch day?
+2. Standalone name (Drydown) or Sillage-branded?
+3. After publishing, make `og:image` an absolute URL so link previews
+   show the icon everywhere.
