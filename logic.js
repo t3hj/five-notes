@@ -373,10 +373,10 @@ function sanitiseStats(value) {
 function liveStreak(stats, todayKey) {
   if (!stats || !isDateKey(stats.lastWinKey) || !isDateKey(todayKey)) return 0;
   const gap = diffDays(stats.lastWinKey, todayKey);
-  // A gap of -1 is a clock set back a day, not a missed day. A
-  // last win years in the future is hand-edited data, and it kept
-  // a streak on screen forever.
-  return gap >= -1 && gap <= 1 ? stats.currentStreak : 0;
+  // A negative gap is a clock set backwards, not a missed day —
+  // up to a week of skew. A last win years in the future is
+  // hand-edited data, and it kept a streak on screen forever.
+  return gap >= -7 && gap <= 1 ? stats.currentStreak : 0;
 }
 
 const api = {
