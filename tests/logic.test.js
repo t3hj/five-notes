@@ -486,3 +486,22 @@ test('records cannot outrun the calendar that produced them', () => {
   assert.equal(L.recordResult(L.emptyStats(), '2999-01-01', true, 1).played, 0);
   assert.equal(L.puzzleForDate('2025-12-31').dateKey, L.londonDateKey());
 });
+
+test('dateless records still cannot outrun the calendar', () => {
+  const horizon = L.puzzleNumber(L.londonDateKey()) + 7;
+  const invented = L.sanitiseStats({
+    played: 99999, wins: 99999, currentStreak: 0, maxStreak: 99999,
+    distribution: [99999, 0, 0, 0, 0, 0],
+  });
+  assert.ok(invented.played <= horizon, String(invented.played));
+  assert.ok(invented.wins <= horizon);
+  assert.ok(invented.maxStreak <= horizon);
+  const future = L.sanitiseStats({
+    played: 5, wins: 5, currentStreak: 5, maxStreak: 5,
+    lastPlayedKey: '2999-06-01', lastWinKey: '2999-06-01',
+    distribution: [5, 0, 0, 0, 0, 0],
+  });
+  assert.equal(future.lastPlayedKey, null);
+  assert.equal(future.lastWinKey, null);
+  assert.equal(future.currentStreak, 0);
+});

@@ -473,6 +473,23 @@ function sanitiseStats(value) {
     stats.currentStreak = Math.min(stats.currentStreak, possible);
     stats.maxStreak = Math.min(stats.maxStreak, possible);
   }
+  // The calendar bounds the counts even when the dates were wiped:
+  // 99,999 played and won with no last-played day printed as a
+  // record, and a last game dated next June kept its streak and
+  // blocked real results until the far-future repair noticed.
+  // A week of clock skew is tolerated, as in recordResult.
+  const horizon = puzzleNumber(londonDateKey()) + 7;
+  if (stats.lastPlayedKey && puzzleNumber(stats.lastPlayedKey) > horizon) {
+    stats.lastPlayedKey = null;
+  }
+  if (stats.lastWinKey && puzzleNumber(stats.lastWinKey) > horizon) {
+    stats.lastWinKey = null;
+    stats.currentStreak = 0;
+  }
+  stats.played = Math.min(stats.played, horizon);
+  stats.wins = Math.min(stats.wins, stats.played);
+  stats.currentStreak = Math.min(stats.currentStreak, stats.wins);
+  stats.maxStreak = Math.min(stats.maxStreak, stats.wins);
   if (Array.isArray(value.distribution)) {
     stats.distribution = Array.from({ length: MAX_GUESSES }, (_, i) => count(value.distribution[i]));
     let excess = stats.distribution.reduce((sum, n) => sum + n, 0) - stats.wins;
