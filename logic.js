@@ -285,8 +285,12 @@ function shareText({ number, dateKey, answer, guesses, url } = {}) {
   // puzzle that never existed. Only a web link rides along — a
   // javascript: or data: string in the grid helps nobody.
   // Dates before No. 1 have no number to share: Christmas 2025
-  // shared as "No. -6".
-  const dated = isDateKey(dateKey) && dateKey >= EPOCH_KEY;
+  // shared as "No. -6". A date years ahead is a clock set wrong,
+  // not a puzzle: it shared as "No. 355382" with a 2999 dateline.
+  // A week of skew is tolerated, as in recordResult; beyond that
+  // the grid shares without a number or date it cannot prove.
+  const dated = isDateKey(dateKey) && dateKey >= EPOCH_KEY
+    && diffDays(londonDateKey(), dateKey) <= 7;
   const shownNumber = dated ? puzzleNumber(dateKey) : number;
   const header = dated
     ? `Drydown No. ${shownNumber} — ${prettyDate(dateKey)}`

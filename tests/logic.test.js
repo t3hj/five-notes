@@ -520,3 +520,10 @@ test('a share link carries no invisible marks either', () => {
   assert.ok(L.shareText({ ...base, url: 'https://example.com/game' })
     .endsWith('https://example.com/game'));
 });
+
+test('a future puzzle has no number to share', () => {
+  const answer = L.puzzleForDate('2026-01-01').answer;
+  const shared = L.shareText({ dateKey: '2999-01-01', answer, guesses: [answer] });
+  assert.ok(shared.startsWith('Drydown\n1/6'), shared);
+  assert.ok(!shared.includes('2999'), shared);
+});
