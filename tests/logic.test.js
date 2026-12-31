@@ -1,0 +1,149 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const L = require('../logic.js');
+
+test('daily puzzle is deterministic for a London date', () => {
+  const a = L.puzzleForDate('2026-12-31');
+  const b = L.puzzleForDate('2026-12-31');
+  assert.deepEqual(a, b);
+  assert.equal(a.answer.length, 5);
+  assert.equal(new Set(a.answer).size, 5, 'answer notes never repeat');
+  for (const id of a.answer) assert.ok(L.NOTE_BY_ID[id], `known note: ${id}`);
+});
+
+test('different dates give different puzzles (sampled across a year)', () => {
+  const seen = new Set();
+  let key = '2026-01-01';
+  for (let i = 0; i < 365; i += 1) {
+    seen.add(L.puzzleForDate(key).answer.join(','));
+    key = L.addDays(key, 1);
+  }
+  // 12P5 = 95040 possible answers; a year of days should be near-unique.
+  assert.ok(seen.size >= 350, `expected near-unique puzzles, got ${seen.size}`);
+});
+
+test('London date key respects the timezone, including BST', () => {
+  // 23:30 UTC on 31 Dec is still 31 Dec in London (GMT).
+  assert.equal(L.londonDateKey(new Date('2026-12-31T23:30:00Z')), '2026-12-31');
+  // 23:30 UTC on 1 Jul is already 2 Jul in London (BST, UTC+1).
+  assert.equal(L.londonDateKey(new Date('2026-07-01T23:30:00Z')), '2026-07-02');
+  assert.equal(L.londonDateKey(new Date('2026-07-01T22:59:00Z')), '2026-07-01');
+});
+
+test('puzzle numbers count from 1 Jan 2026', () => {
+  assert.equal(L.puzzleNumber('2026-01-01'), 1);
+  assert.equal(L.puzzleNumber('2026-12-31'), 365);
+  assert.equal(L.puzzleNumber('2027-01-01'), 366);
+});
+
+test('time to next London midnight is sane in GMT and BST', () => {
+  const gmt = L.msUntilNextLondonMidnight(new Date('2026-12-31T21:58:00Z'));
+  assert.ok(Math.abs(gmt - (2 * 60 + 2) * 60000) < 1000, `GMT: ${gmt}`);
+  const bst = L.msUntilNextLondonMidnight(new Date('2026-07-01T21:58:00Z'));
+  assert.ok(Math.abs(bst - 62 * 60000) < 1000, `BST: ${bst}`);
+});
+
+test('scoring: exact, present and absent', () => {
+  const answer = ['rose', 'amber', 'cedar', 'musk', 'fig'];
+  assert.deepEqual(
+    L.scoreGuess(answer, ['rose', 'cedar', 'amber', 'vanilla', 'fig']),
+    ['exact', 'present', 'present', 'absent', 'exact'],
+  );
+  assert.ok(L.isWin(L.scoreGuess(answer, answer)));
+});
+
+test('scoring: repeated notes in a guess are not over-credited', () => {
+  const answer = ['rose', 'amber', 'cedar', 'musk', 'fig'];
+  // Rose appears once in the answer, so only one of the three roses scores.
+  assert.deepEqual(
+    L.scoreGuess(answer, ['rose', 'rose', 'rose', 'rose', 'rose']),
+    ['exact', 'absent', 'absent', 'absent', 'absent'],
+  );
+  // No exact hit: the first rose is present, the rest are absent.
+  assert.deepEqual(
+    L.scoreGuess(answer, ['amber', 'rose', 'rose', 'rose', 'rose']),
+    ['present', 'present', 'absent', 'absent', 'absent'],
+  );
+});
+
+test('note states keep the best result per note', () => {
+  const answer = ['rose', 'amber', 'cedar', 'musk', 'fig'];
+  const states = L.noteStates(answer, [
+    ['amber', 'vanilla', 'cedar', 'musk', 'fig'],
+    ['rose', 'amber', 'cedar', 'musk', 'fig'],
+  ]);
+  assert.equal(states.amber, 'exact');
+  assert.equal(states.vanilla, 'absent');
+  assert.equal(states.rose, 'exact');
+});
+
+test('share text has header, score and emoji grid, no spoilers', () => {
+  const answer = ['rose', 'amber', 'cedar', 'musk', 'fig'];
+  const text = L.shareText({
+    number: 365,
+    dateKey: '2026-12-31',
+    answer,
+    guesses: [
+      ['amber', 'rose', 'cedar', 'musk', 'fig'],
+      answer,
+    ],
+    won: true,
+  });
+  const lines = text.split('\n');
+  assert.equal(lines[0], 'Drydown No. 365 — 31 Dec 2026');
+  assert.equal(lines[1], '2/6');
+  assert.equal(lines[2], '🟨🟨🟩🟩🟩');
+  assert.equal(lines[3], '🟩🟩🟩🟩🟩');
+  assert.ok(!/rose|amber|cedar|musk|fig/i.test(text), 'share text must not name notes');
+});
+
+test('share text marks a loss as X/6 and can carry a link', () => {
+  const answer = ['rose', 'amber', 'cedar', 'musk', 'fig'];
+  const guesses = Array.from({ length: 6 }, () => ['vanilla', 'iris', 'coffee', 'leather', 'jasmine']);
+  const text = L.shareText({
+    number: 1,
+    dateKey: '2026-01-01',
+    answer,
+    guesses,
+    won: false,
+    url: 'https://example.github.io/drydown/',
+  });
+  assert.match(text, /\nX\/6\n/);
+  assert.ok(text.endsWith('https://example.github.io/drydown/'));
+  assert.equal(text.split('\n').length, 9);
+});
+
+test('stats: wins, distribution and streaks', () => {
+  let s = L.emptyStats();
+  s = L.recordResult(s, '2026-12-29', true, 4);
+  s = L.recordResult(s, '2026-12-30', true, 3);
+  s = L.recordResult(s, '2026-12-31', true, 6);
+  assert.equal(s.played, 3);
+  assert.equal(s.wins, 3);
+  assert.equal(s.currentStreak, 3);
+  assert.equal(s.maxStreak, 3);
+  assert.deepEqual(s.distribution, [0, 0, 1, 1, 0, 1]);
+  assert.equal(L.liveStreak(s, '2026-12-31'), 3);
+  assert.equal(L.liveStreak(s, '2027-01-01'), 3, 'streak survives until end of next day');
+  assert.equal(L.liveStreak(s, '2027-01-02'), 0, 'streak lapses after a missed day');
+});
+
+test('stats: a loss breaks the streak, a gap restarts it, no double-count', () => {
+  let s = L.emptyStats();
+  s = L.recordResult(s, '2026-12-29', true, 2);
+  s = L.recordResult(s, '2026-12-30', false, 6);
+  assert.equal(s.currentStreak, 0);
+  assert.equal(s.maxStreak, 1);
+  s = L.recordResult(s, '2027-01-05', true, 5); // gap of days
+  assert.equal(s.currentStreak, 1);
+  const again = L.recordResult(s, '2027-01-05', true, 5);
+  assert.equal(again.played, s.played, 'same date never counts twice');
+});
+
+test('clue mentions families, never note names', () => {
+  const clue = L.clueFor(['amber', 'leather', 'cedar', 'sandalwood', 'musk']);
+  assert.match(clue, /warm|woody/);
+  assert.ok(!/amber|leather|cedar|sandalwood|musk/i.test(clue));
+});
