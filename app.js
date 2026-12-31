@@ -53,7 +53,13 @@
       // from storage: a stale or edited flag must not share a result
       // that never happened or lock a game that is still playable.
       const repaired = L.sanitiseGuesses(usable.guesses, L.puzzleForDate(todayKey).answer);
-      return { dateKey: todayKey, ...repaired, stats, firstVisit: false };
+      // A finished game whose result never reached the stats (an
+      // older save, wiped stats) still counts once: recordResult
+      // refuses a date it has already counted, so reloading is safe.
+      const counted = repaired.finished
+        ? L.recordResult(stats, todayKey, repaired.won, repaired.guesses.length)
+        : stats;
+      return { dateKey: todayKey, ...repaired, stats: counted, firstVisit: false };
     }
     return {
       dateKey: todayKey,
@@ -359,6 +365,7 @@
     if (todayKey !== puzzle.dateKey) {
       puzzle = L.puzzleForDate(todayKey);
       state = loadState(todayKey);
+      saveState();
       current = [];
       say('A new profile has arrived.');
       renderAll();
@@ -405,6 +412,7 @@
     }
   });
 
+  saveState();
   renderAll();
   if (state.finished) {
     say(state.won ? 'Already solved today. Back at London midnight.' : 'Already played today. Back at London midnight.');
