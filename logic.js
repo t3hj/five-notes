@@ -1,0 +1,284 @@
+'use strict';
+
+/*
+ * Drydown core logic.
+ * Pure functions only: no DOM, no storage, no network.
+ * The same file runs in the browser (window.DrydownLogic)
+ * and in Node for the tests (module.exports).
+ */
+
+const NOTES = [
+  { id: 'bergamot',    name: 'Bergamot',    code: 'BER', family: 'fresh',    hue: '#d8c95a' },
+  { id: 'fig',         name: 'Fig',         code: 'FIG', family: 'green',    hue: '#8fae6b' },
+  { id: 'rose',        name: 'Rose',        code: 'ROS', family: 'floral',   hue: '#c96f7d' },
+  { id: 'jasmine',     name: 'Jasmine',     code: 'JAS', family: 'floral',   hue: '#e6ddc4' },
+  { id: 'iris',        name: 'Iris',        code: 'IRI', family: 'powdery',  hue: '#9a8fc0' },
+  { id: 'coffee',      name: 'Coffee',      code: 'COF', family: 'gourmand', hue: '#a97a55' },
+  { id: 'vanilla',     name: 'Vanilla',     code: 'VAN', family: 'gourmand', hue: '#e0c184' },
+  { id: 'amber',       name: 'Amber',       code: 'AMB', family: 'warm',     hue: '#d99a3d' },
+  { id: 'leather',     name: 'Leather',     code: 'LEA', family: 'warm',     hue: '#b06a45' },
+  { id: 'cedar',       name: 'Cedar',       code: 'CED', family: 'woody',    hue: '#7d9b76' },
+  { id: 'sandalwood',  name: 'Sandalwood',  code: 'SAN', family: 'woody',    hue: '#c8a06a' },
+  { id: 'musk',        name: 'Musk',        code: 'MUS', family: 'musky',    hue: '#b9b3a4' },
+];
+
+const NOTE_BY_ID = Object.fromEntries(NOTES.map((n) => [n.id, n]));
+const ANSWER_LENGTH = 5;
+const MAX_GUESSES = 6;
+const EPOCH_KEY = '2026-01-01'; // Drydown No. 1
+
+/* ---------- dates (Europe/London) ---------- */
+
+function londonDateKey(date = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/London',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+  const get = (type) => parts.find((p) => p.type === type).value;
+  return `${get('year')}-${get('month')}-${get('day')}`;
+}
+
+function parseKey(key) {
+  const [y, m, d] = key.split('-').map(Number);
+  return Date.UTC(y, m - 1, d);
+}
+
+function toKey(ms) {
+  const d = new Date(ms);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
+}
+
+function addDays(key, days) {
+  return toKey(parseKey(key) + days * 86400000);
+}
+
+function diffDays(fromKey, toKeyValue) {
+  return Math.round((parseKey(toKeyValue) - parseKey(fromKey)) / 86400000);
+}
+
+function puzzleNumber(key) {
+  return diffDays(EPOCH_KEY, key) + 1;
+}
+
+function prettyDate(key) {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'UTC',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(new Date(parseKey(key)));
+}
+
+/* Milliseconds from `date` until the next London midnight. */
+function msUntilNextLondonMidnight(date = new Date()) {
+  const todayKey = londonDateKey(date);
+  // Find the UTC instant of London midnight tonight by stepping from a
+  // known anchor: London is UTC or UTC+1, so probe both candidates.
+  const tomorrowUtcMidnight = parseKey(addDays(todayKey, 1));
+  for (const offsetHours of [0, 1]) {
+    const candidate = tomorrowUtcMidnight - offsetHours * 3600000;
+    if (londonDateKey(new Date(candidate)) === addDays(todayKey, 1) &&
+        londonDateKey(new Date(candidate - 1000)) === todayKey) {
+      return candidate - date.getTime();
+    }
+  }
+  return tomorrowUtcMidnight - date.getTime();
+}
+
+/* ---------- deterministic daily puzzle ---------- */
+
+function hashString(str) {
+  // FNV-1a, 32-bit.
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i += 1) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return h >>> 0;
+}
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function next() {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/*
+ * The day's five notes, in order. Same London date, same puzzle,
+ * on every device, forever. Notes never repeat inside an answer.
+ */
+function puzzleForDate(key) {
+  const rand = mulberry32(hashString(`drydown:${key}`));
+  const pool = NOTES.map((n) => n.id);
+  // Fisher-Yates with the seeded generator.
+  for (let i = pool.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rand() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  const answer = pool.slice(0, ANSWER_LENGTH);
+  return { dateKey: key, number: puzzleNumber(key), answer, clue: clueFor(answer) };
+}
+
+/* A soft hint from the families present, without giving away order. */
+function clueFor(answer) {
+  const counts = new Map();
+  for (const id of answer) {
+    const family = NOTE_BY_ID[id].family;
+    counts.set(family, (counts.get(family) || 0) + 1);
+  }
+  const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  const [top, second] = ranked;
+  if (top[1] >= 2 && second) return `Leans ${top[0]}, with a ${second[0]} edge.`;
+  if (top[1] >= 2) return `A mostly ${top[0]} profile.`;
+  return `An even blend: ${ranked.map(([f]) => f).join(', ')}.`;
+}
+
+/* ---------- scoring ---------- */
+
+/*
+ * Two-pass scoring so repeated notes in a guess are handled fairly:
+ * exact positions first, then "present elsewhere" only while the
+ * answer still has unmatched copies of that note.
+ * Returns an array of 'exact' | 'present' | 'absent'.
+ */
+function scoreGuess(answer, guess) {
+  const result = new Array(answer.length).fill('absent');
+  const remaining = new Map();
+
+  for (let i = 0; i < answer.length; i += 1) {
+    if (guess[i] === answer[i]) {
+      result[i] = 'exact';
+    } else {
+      remaining.set(answer[i], (remaining.get(answer[i]) || 0) + 1);
+    }
+  }
+  for (let i = 0; i < answer.length; i += 1) {
+    if (result[i] === 'exact') continue;
+    const left = remaining.get(guess[i]) || 0;
+    if (left > 0) {
+      result[i] = 'present';
+      remaining.set(guess[i], left - 1);
+    }
+  }
+  return result;
+}
+
+function isWin(scored) {
+  return scored.every((s) => s === 'exact');
+}
+
+/* Best-known state per note across all guesses, for the palette. */
+function noteStates(answer, guesses) {
+  const rank = { absent: 0, present: 1, exact: 2 };
+  const states = {};
+  for (const guess of guesses) {
+    const scored = scoreGuess(answer, guess);
+    guess.forEach((id, i) => {
+      if (states[id] === undefined || rank[scored[i]] > rank[states[id]]) {
+        states[id] = scored[i];
+      }
+    });
+  }
+  return states;
+}
+
+/* ---------- share text ---------- */
+
+const SHARE_TILES = { exact: '🟩', present: '🟨', absent: '⬛' };
+
+function shareText({ number, dateKey, answer, guesses, won, url }) {
+  const score = won ? `${guesses.length}/${MAX_GUESSES}` : `X/${MAX_GUESSES}`;
+  const grid = guesses
+    .map((guess) => scoreGuess(answer, guess).map((s) => SHARE_TILES[s]).join(''))
+    .join('\n');
+  const lines = [`Drydown No. ${number} — ${prettyDate(dateKey)}`, score, grid];
+  if (url) lines.push(url);
+  return lines.join('\n');
+}
+
+/* ---------- stats & streaks ---------- */
+
+function emptyStats() {
+  return {
+    played: 0,
+    wins: 0,
+    currentStreak: 0,
+    maxStreak: 0,
+    lastPlayedKey: null,
+    lastWinKey: null,
+    distribution: [0, 0, 0, 0, 0, 0], // wins in 1..6 guesses
+  };
+}
+
+/*
+ * Fold one finished game into the stats. Pure: returns a new object.
+ * Playing the same date twice never double-counts.
+ */
+function recordResult(stats, dateKey, won, guessCount) {
+  if (stats.lastPlayedKey === dateKey) return stats;
+  const next = {
+    ...stats,
+    distribution: [...stats.distribution],
+    played: stats.played + 1,
+    lastPlayedKey: dateKey,
+  };
+  if (won) {
+    const continued = stats.lastWinKey !== null && diffDays(stats.lastWinKey, dateKey) === 1;
+    next.wins = stats.wins + 1;
+    next.currentStreak = continued ? stats.currentStreak + 1 : 1;
+    next.maxStreak = Math.max(stats.maxStreak, next.currentStreak);
+    next.lastWinKey = dateKey;
+    if (guessCount >= 1 && guessCount <= MAX_GUESSES) {
+      next.distribution[guessCount - 1] += 1;
+    }
+  } else {
+    next.currentStreak = 0;
+  }
+  return next;
+}
+
+/* A streak only counts as live if the last win was today or yesterday. */
+function liveStreak(stats, todayKey) {
+  if (!stats.lastWinKey) return 0;
+  const gap = diffDays(stats.lastWinKey, todayKey);
+  return gap === 0 || gap === 1 ? stats.currentStreak : 0;
+}
+
+const api = {
+  NOTES,
+  NOTE_BY_ID,
+  ANSWER_LENGTH,
+  MAX_GUESSES,
+  EPOCH_KEY,
+  londonDateKey,
+  addDays,
+  diffDays,
+  puzzleNumber,
+  prettyDate,
+  msUntilNextLondonMidnight,
+  hashString,
+  puzzleForDate,
+  clueFor,
+  scoreGuess,
+  isWin,
+  noteStates,
+  shareText,
+  emptyStats,
+  recordResult,
+  liveStreak,
+};
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = api;
+}
+if (typeof window !== 'undefined') {
+  window.DrydownLogic = api;
+}
