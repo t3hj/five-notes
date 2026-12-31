@@ -375,9 +375,13 @@
 
   function tick() {
     const todayKey = L.londonDateKey();
-    if (todayKey !== puzzle.dateKey) {
+    // Compare puzzles, not raw dates: a clock set before No. 1
+    // clamps to the epoch puzzle, and comparing its date to the
+    // raw today reloaded the board (wiping the current guess)
+    // every second, forever.
+    if (L.puzzleForDate(todayKey).dateKey !== puzzle.dateKey) {
       puzzle = L.puzzleForDate(todayKey);
-      state = loadState(todayKey);
+      state = loadState(puzzle.dateKey);
       saveState();
       current = [];
       say('A new profile has arrived.');

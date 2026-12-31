@@ -596,3 +596,19 @@ test('a clock set backwards does not wipe a real year of stats', () => {
     globalThis.Date = RealDate;
   }
 });
+
+test('a clock before No. 1 still gets No. 1, not No. -6', () => {
+  const RealDate = Date;
+  const fixed = RealDate.parse('2025-12-25T12:00:00Z');
+  globalThis.Date = class extends RealDate {
+    constructor(...args) { super(...(args.length ? args : [fixed])); }
+    static now() { return fixed; }
+  };
+  try {
+    const puzzle = L.puzzleForDate(L.londonDateKey());
+    assert.equal(puzzle.dateKey, '2026-01-01');
+    assert.equal(puzzle.number, 1);
+  } finally {
+    globalThis.Date = RealDate;
+  }
+});

@@ -137,6 +137,10 @@ function puzzleForDate(key) {
   // showed "No. 0" (then negative numbers) for a game the stats
   // and share text already refuse to count.
   if (!isDateKey(key) || key < EPOCH_KEY) key = londonDateKey();
+  // The fallback is only as sane as the clock: with the device set
+  // to 2025 the fallback itself predates No. 1 and the header
+  // printed "No. -6" for a puzzle the stats refuse to count.
+  if (key < EPOCH_KEY) key = EPOCH_KEY;
   const rand = mulberry32(hashString(`drydown:${key}`));
   const pool = NOTES.map((n) => n.id);
   // Fisher-Yates with the seeded generator.
