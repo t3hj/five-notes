@@ -473,3 +473,16 @@ test('a share link carries no token in its query or fragment', () => {
   assert.ok(shared.endsWith('https://example.com/game'), shared);
   assert.ok(!shared.includes('abc') && !shared.includes('xyz'), shared);
 });
+
+test('records cannot outrun the calendar that produced them', () => {
+  const impossible = L.sanitiseStats({
+    played: 5, wins: 5, currentStreak: 5, maxStreak: 5,
+    lastPlayedKey: '2026-01-03', lastWinKey: '2026-01-03',
+    distribution: [5, 0, 0, 0, 0, 0],
+  });
+  assert.equal(impossible.played, 3);
+  assert.ok(impossible.wins <= 3);
+  assert.ok(impossible.currentStreak <= 3);
+  assert.equal(L.recordResult(L.emptyStats(), '2999-01-01', true, 1).played, 0);
+  assert.equal(L.puzzleForDate('2025-12-31').dateKey, L.londonDateKey());
+});

@@ -133,7 +133,10 @@ function puzzleForDate(key) {
   // generated a second, different answer carrying No. 62, and a
   // null key crashed the board. A broken date value means today,
   // the same fallback a broken clock gets.
-  if (!isDateKey(key)) key = londonDateKey();
+  // Before No. 1 there was no puzzle either: a clock set to 2025
+  // showed "No. 0" (then negative numbers) for a game the stats
+  // and share text already refuse to count.
+  if (!isDateKey(key) || key < EPOCH_KEY) key = londonDateKey();
   const rand = mulberry32(hashString(`drydown:${key}`));
   const pool = NOTES.map((n) => n.id);
   // Fisher-Yates with the seeded generator.
@@ -340,6 +343,10 @@ function recordResult(stats, dateKey, won, guessCount) {
   // No puzzle existed before No. 1, and a truthy string is not a
   // win: both recorded results for games that never happened.
   if (!isDateKey(dateKey) || dateKey < EPOCH_KEY) return stats;
+  // A result dated years ahead is hand-edited, not a clock a week
+  // out: recording it set lastPlayedKey in 2999 and refused every
+  // real game until the far-future repair noticed.
+  if (diffDays(londonDateKey(), dateKey) > 7) return stats;
   if (typeof won !== 'boolean') return stats;
   if (won && !(Number.isInteger(guessCount) && guessCount >= 1 && guessCount <= MAX_GUESSES)) {
     return stats;
@@ -452,6 +459,19 @@ function sanitiseStats(value) {
   if (!stats.lastWinKey) stats.currentStreak = 0;
   if (stats.lastWinKey && stats.lastPlayedKey && stats.lastPlayedKey > stats.lastWinKey) {
     stats.currentStreak = 0;
+  }
+  // One puzzle a day bounds every count: five wins and a 5-day
+  // streak by 3 Jan (puzzle No. 3) printed records no calendar
+  // allows, and a played count past the last played day's number
+  // is the same invention.
+  if (stats.lastPlayedKey) {
+    stats.played = Math.min(stats.played, puzzleNumber(stats.lastPlayedKey));
+    stats.wins = Math.min(stats.wins, stats.played);
+  }
+  if (stats.lastWinKey) {
+    const possible = puzzleNumber(stats.lastWinKey);
+    stats.currentStreak = Math.min(stats.currentStreak, possible);
+    stats.maxStreak = Math.min(stats.maxStreak, possible);
   }
   if (Array.isArray(value.distribution)) {
     stats.distribution = Array.from({ length: MAX_GUESSES }, (_, i) => count(value.distribution[i]));
