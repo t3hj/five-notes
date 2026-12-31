@@ -39,7 +39,7 @@ Drydown No. 365 — 31 Dec 2026
   everyone, on every device, with no server.
 - Six guesses, twelve notes (bergamot to musk), family clue each day.
 - Touch palette and full keyboard play (`Q`–`Y`, `A`–`H`, Enter, Backspace).
-- Share-to-clipboard emoji grid, streaks, win rate, guess distribution.
+- Share-sheet / clipboard emoji grid, streaks, win rate, guess distribution.
 - Installable PWA: manifest, icons, offline play via service worker.
 - Accessible: labelled tiles and buttons, live-region feedback, marks as
   well as colours, visible focus, reduced-motion support.
@@ -69,8 +69,8 @@ works, except offline install and clipboard need a real web address.
 
 Netlify or Vercel free tiers work just as well — drag the folder in, done.
 
-When shipping an update, bump the cache name in `sw.js` (`drydown-v1` →
-`drydown-v2`) so installed copies pick up the new files.
+When shipping an update, bump the cache name in `sw.js` (`drydown-v2` →
+`drydown-v3`) so installed copies pick up the new files.
 
 ## Before launch checklist
 
@@ -88,7 +88,7 @@ When shipping an update, bump the cache name in `sw.js` (`drydown-v1` →
 | `app.js` | Board, palette, keyboard, dialogs, localStorage state, countdown. |
 | `index.html` / `styles.css` | Page structure and the dark green/gold design. |
 | `sw.js` / `manifest.webmanifest` / `icons/` | Offline play and home-screen install. |
-| `tests/logic.test.js` | 13 Node tests covering the rules that must never drift. |
+| `tests/logic.test.js` | 17 Node tests covering the rules that must never drift. |
 
 The daily answer is a seeded shuffle of the twelve notes keyed by the
 London date (`drydown:YYYY-MM-DD`), so it is identical everywhere and
