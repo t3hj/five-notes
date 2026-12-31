@@ -572,3 +572,27 @@ test('an encoded invisible mark does not ride in a share link', () => {
   });
   assert.ok(plain.includes('https://example.com/dry%20down'), plain);
 });
+
+test('a clock set backwards does not wipe a real year of stats', () => {
+  const RealDate = Date;
+  const fixed = RealDate.parse('2025-06-01T12:00:00Z');
+  globalThis.Date = class extends RealDate {
+    constructor(...args) { super(...(args.length ? args : [fixed])); }
+    static now() { return fixed; }
+  };
+  try {
+    const stats = L.sanitiseStats({
+      played: 365, wins: 100, currentStreak: 5, maxStreak: 20,
+      lastPlayedKey: '2026-12-31', lastWinKey: '2026-12-31',
+      distribution: [10, 20, 30, 20, 10, 10],
+    });
+    assert.equal(stats.played, 365);
+    assert.equal(stats.wins, 100);
+    assert.equal(stats.maxStreak, 20);
+    // The dates still cannot stand against a 2025 today.
+    assert.equal(stats.lastPlayedKey, null);
+    assert.equal(stats.currentStreak, 0);
+  } finally {
+    globalThis.Date = RealDate;
+  }
+});

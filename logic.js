@@ -514,11 +514,23 @@ function sanitiseStats(value) {
   // record, and a last game dated next June kept its streak and
   // blocked real results until the far-future repair noticed.
   // A week of clock skew is tolerated, as in recordResult.
-  const horizon = puzzleNumber(londonDateKey()) + 7;
-  if (stats.lastPlayedKey && puzzleNumber(stats.lastPlayedKey) > horizon) {
+  // But the recorded dates bound the counts too, and they outrank
+  // a clock set backwards: with today reading 2025, a real year of
+  // stats (last played 31 Dec 2026) capped to the wrong horizon
+  // and the startup save then overwrote the real record with the
+  // capped one, permanently. Dated counts are already capped by
+  // their own last-played day above; only dateless counts answer
+  // to today's horizon alone.
+  const todayHorizon = puzzleNumber(londonDateKey()) + 7;
+  const horizon = Math.max(
+    todayHorizon,
+    stats.lastPlayedKey ? puzzleNumber(stats.lastPlayedKey) : 0,
+    stats.lastWinKey ? puzzleNumber(stats.lastWinKey) : 0,
+  );
+  if (stats.lastPlayedKey && puzzleNumber(stats.lastPlayedKey) > todayHorizon) {
     stats.lastPlayedKey = null;
   }
-  if (stats.lastWinKey && puzzleNumber(stats.lastWinKey) > horizon) {
+  if (stats.lastWinKey && puzzleNumber(stats.lastWinKey) > todayHorizon) {
     stats.lastWinKey = null;
     stats.currentStreak = 0;
   }
