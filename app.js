@@ -1,0 +1,405 @@
+'use strict';
+
+(function () {
+  const L = window.DrydownLogic;
+  const STORAGE_KEY = 'drydown:v1';
+  const KEYS = ['Q', 'W', 'E', 'R', 'T', 'Y', 'A', 'S', 'D', 'F', 'G', 'H'];
+  const WIN_LINES = [
+    'First sniff. Remarkable.',
+    'Beautifully judged.',
+    'A confident nose.',
+    'Nicely worked out.',
+    'Got there in the end.',
+    'On the very last try.',
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  const els = {
+    dateline: $('dateline'),
+    clue: $('clueText'),
+    streak: $('streakBadge'),
+    board: $('board'),
+    palette: $('palette'),
+    message: $('message'),
+    clear: $('clearBtn'),
+    del: $('deleteBtn'),
+    guess: $('guessBtn'),
+    result: $('result'),
+    resultTitle: $('resultTitle'),
+    resultLine: $('resultLine'),
+    answerChips: $('answerChips'),
+    share: $('shareBtn'),
+    countdown: $('countdown'),
+    howDialog: $('howDialog'),
+    statsDialog: $('statsDialog'),
+    statGrid: $('statGrid'),
+    distribution: $('distribution'),
+  };
+
+  /* ---------- state ---------- */
+
+  function loadState(todayKey) {
+    let saved = null;
+    try {
+      saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY));
+    } catch (err) {
+      saved = null;
+    }
+    const stats = saved && saved.stats ? { ...L.emptyStats(), ...saved.stats } : L.emptyStats();
+    if (saved && saved.dateKey === todayKey && Array.isArray(saved.guesses)) {
+      return {
+        dateKey: todayKey,
+        guesses: saved.guesses.filter((g) => Array.isArray(g) && g.length === L.ANSWER_LENGTH),
+        finished: Boolean(saved.finished),
+        won: Boolean(saved.won),
+        stats,
+        firstVisit: false,
+      };
+    }
+    return {
+      dateKey: todayKey,
+      guesses: [],
+      finished: false,
+      won: false,
+      stats,
+      firstVisit: !saved,
+    };
+  }
+
+  function saveState() {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        dateKey: state.dateKey,
+        guesses: state.guesses,
+        finished: state.finished,
+        won: state.won,
+        stats: state.stats,
+      }));
+    } catch (err) {
+      /* Storage unavailable (private mode): the game still plays. */
+    }
+  }
+
+  let puzzle = L.puzzleForDate(L.londonDateKey());
+  let state = loadState(puzzle.dateKey);
+  let current = [];
+  let animateRow = -1;
+
+  /* ---------- rendering ---------- */
+
+  function tileHTML(noteId, stateName, index, animate = false) {
+    const note = L.NOTE_BY_ID[noteId];
+    const mark = stateName === 'exact' ? '✓' : stateName === 'present' ? '◐' : '';
+    const revealed = animate ? ' tile--revealed' : '';
+    return `<div class="tile tile--${stateName}${revealed}" style="--i:${index}" role="gridcell"
+      aria-label="${note.name}${stateName === 'filled' ? '' : `, ${stateName === 'exact' ? 'right place' : stateName === 'present' ? 'in the profile, different place' : 'not in the profile'}`}">
+      ${mark ? `<span class="tile-mark" aria-hidden="true">${mark}</span>` : ''}
+      <span class="tile-dot" style="background:${note.hue}" aria-hidden="true"></span>
+      <span class="tile-code" aria-hidden="true">${note.code}</span>
+      <span class="tile-name" aria-hidden="true">${note.name}</span>
+    </div>`;
+  }
+
+  function renderBoard() {
+    const rows = [];
+    for (let r = 0; r < L.MAX_GUESSES; r += 1) {
+      const tiles = [];
+      if (r < state.guesses.length) {
+        const scored = L.scoreGuess(puzzle.answer, state.guesses[r]);
+        state.guesses[r].forEach((id, i) => tiles.push(tileHTML(id, scored[i], i, r === animateRow)));
+      } else if (r === state.guesses.length && !state.finished) {
+        for (let i = 0; i < L.ANSWER_LENGTH; i += 1) {
+          if (current[i]) {
+            tiles.push(tileHTML(current[i], 'filled', i).replace('tile--filled', 'tile--filled tile--current'));
+          } else {
+            tiles.push(`<div class="tile tile--empty tile--current" role="gridcell" aria-label="Empty"></div>`);
+          }
+        }
+      } else {
+        for (let i = 0; i < L.ANSWER_LENGTH; i += 1) {
+          tiles.push(`<div class="tile tile--empty" role="gridcell" aria-label="Empty"></div>`);
+        }
+      }
+      rows.push(`<div class="board-row" role="row" data-row="${r}">${tiles.join('')}</div>`);
+    }
+    els.board.innerHTML = rows.join('');
+    animateRow = -1;
+  }
+
+  function renderPalette() {
+    const states = L.noteStates(puzzle.answer, state.guesses);
+    els.palette.innerHTML = L.NOTES.map((note, i) => {
+      const s = states[note.id];
+      const stateLabel = s === 'exact' ? ', right place in a previous guess'
+        : s === 'present' ? ', in the profile, different place'
+        : s === 'absent' ? ', not in the profile' : '';
+      return `<button type="button" class="note-btn${s ? ` note-btn--${s}` : ''}"
+        data-note="${note.id}" ${state.finished ? 'disabled' : ''}
+        aria-label="Add ${note.name}${stateLabel}. Key ${KEYS[i]}">
+        <span class="note-btn-key" aria-hidden="true">${KEYS[i]}</span>
+        <span class="note-btn-name">${note.name}</span>
+        <span class="note-btn-meta"><span class="note-btn-dot" style="background:${note.hue}"></span>${note.family}</span>
+      </button>`;
+    }).join('');
+    els.palette.querySelectorAll('.note-btn').forEach((btn) => {
+      btn.addEventListener('click', () => addNote(btn.dataset.note));
+    });
+  }
+
+  function renderHeader() {
+    const weekday = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'short' })
+      .format(new Date(`${puzzle.dateKey}T00:00:00Z`));
+    els.dateline.textContent = `No. ${puzzle.number} · ${weekday} ${L.prettyDate(puzzle.dateKey)} · London`;
+    els.clue.textContent = puzzle.clue;
+    const streak = L.liveStreak(state.stats, puzzle.dateKey);
+    els.streak.hidden = streak === 0;
+    els.streak.textContent = streak === 1 ? '1-day streak' : `${streak}-day streak`;
+  }
+
+  function renderControls() {
+    els.clear.disabled = state.finished || current.length === 0;
+    els.del.disabled = state.finished || current.length === 0;
+    els.guess.disabled = state.finished;
+    els.guess.textContent = state.finished ? 'Done for today' : 'Guess';
+  }
+
+  function renderResult() {
+    els.result.hidden = !state.finished;
+    if (!state.finished) return;
+    if (state.won) {
+      els.resultTitle.textContent = WIN_LINES[state.guesses.length - 1] || 'Solved.';
+      els.resultLine.textContent = `You found today's profile in ${state.guesses.length} of ${L.MAX_GUESSES}.`;
+    } else {
+      els.resultTitle.textContent = 'Out of tries.';
+      els.resultLine.textContent = "Today's profile was:";
+    }
+    els.answerChips.innerHTML = puzzle.answer.map((id, i) => {
+      const note = L.NOTE_BY_ID[id];
+      return `<span class="chip"><span class="chip-dot" style="background:${note.hue}"></span>${i + 1}. ${note.name}</span>`;
+    }).join('');
+  }
+
+  function renderAll() {
+    renderHeader();
+    renderBoard();
+    renderPalette();
+    renderControls();
+    renderResult();
+  }
+
+  function say(text, warn = false) {
+    els.message.textContent = text;
+    els.message.classList.toggle('message--warn', warn);
+  }
+
+  /* ---------- play ---------- */
+
+  function addNote(id) {
+    if (state.finished) return;
+    if (current.length >= L.ANSWER_LENGTH) {
+      say('That is five notes — press Guess, or delete one.', true);
+      shakeCurrentRow();
+      return;
+    }
+    current.push(id);
+    say('');
+    renderBoard();
+    renderControls();
+  }
+
+  function removeLast() {
+    if (state.finished || current.length === 0) return;
+    current.pop();
+    say('');
+    renderBoard();
+    renderControls();
+  }
+
+  function clearCurrent() {
+    if (state.finished) return;
+    current = [];
+    say('');
+    renderBoard();
+    renderControls();
+  }
+
+  function shakeCurrentRow() {
+    const row = els.board.querySelector(`[data-row="${state.guesses.length}"]`);
+    if (!row) return;
+    row.classList.remove('board-row--shake');
+    void row.offsetWidth; // restart the animation
+    row.classList.add('board-row--shake');
+  }
+
+  function submitGuess() {
+    if (state.finished) return;
+    if (current.length < L.ANSWER_LENGTH) {
+      say(`Pick ${L.ANSWER_LENGTH - current.length} more note${L.ANSWER_LENGTH - current.length === 1 ? '' : 's'} first.`, true);
+      shakeCurrentRow();
+      return;
+    }
+    const guess = [...current];
+    current = [];
+    state.guesses.push(guess);
+    animateRow = state.guesses.length - 1;
+
+    const scored = L.scoreGuess(puzzle.answer, guess);
+    const exact = scored.filter((s) => s === 'exact').length;
+    const present = scored.filter((s) => s === 'present').length;
+
+    if (L.isWin(scored)) {
+      state.finished = true;
+      state.won = true;
+    } else if (state.guesses.length >= L.MAX_GUESSES) {
+      state.finished = true;
+      state.won = false;
+    }
+
+    if (state.finished) {
+      state.stats = L.recordResult(state.stats, puzzle.dateKey, state.won, state.guesses.length);
+      say(state.won ? 'Solved. Share your grid below.' : 'No more tries today — the profile is revealed below.');
+    } else {
+      const parts = [];
+      if (exact) parts.push(`${exact} in the right place`);
+      if (present) parts.push(`${present} in the profile, wrong place`);
+      if (!exact && !present) parts.push('None of those notes are in today\'s profile');
+      say(`${parts.join(', ')}. ${L.MAX_GUESSES - state.guesses.length} ${L.MAX_GUESSES - state.guesses.length === 1 ? 'try' : 'tries'} left.`);
+    }
+
+    saveState();
+    renderAll();
+    if (state.finished) {
+      window.setTimeout(() => els.result.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 650);
+    }
+  }
+
+  /* ---------- share ---------- */
+
+  async function shareResult() {
+    const url = window.location.protocol.startsWith('http')
+      ? window.location.href.split(/[?#]/)[0]
+      : '';
+    const text = L.shareText({
+      number: puzzle.number,
+      dateKey: puzzle.dateKey,
+      answer: puzzle.answer,
+      guesses: state.guesses,
+      won: state.won,
+      url,
+    });
+    try {
+      await navigator.clipboard.writeText(text);
+      say('Copied — paste your grid anywhere.');
+      els.share.textContent = 'Copied';
+      window.setTimeout(() => { els.share.textContent = 'Share result'; }, 2000);
+    } catch (err) {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      let copied = false;
+      try { copied = document.execCommand('copy'); } catch (e) { copied = false; }
+      area.remove();
+      say(copied ? 'Copied — paste your grid anywhere.' : 'Copy failed — long-press to copy your grid from the stats.', !copied);
+    }
+  }
+
+  /* ---------- stats dialog ---------- */
+
+  function renderStats() {
+    const s = state.stats;
+    const winPct = s.played ? Math.round((s.wins / s.played) * 100) : 0;
+    const cells = [
+      [s.played, 'Played'],
+      [`${winPct}%`, 'Win rate'],
+      [L.liveStreak(s, puzzle.dateKey), 'Streak'],
+      [s.maxStreak, 'Best streak'],
+    ];
+    els.statGrid.innerHTML = cells.map(([value, label]) => `
+      <div class="stat-cell">
+        <div class="stat-value">${value}</div>
+        <div class="stat-label">${label}</div>
+      </div>`).join('');
+
+    const max = Math.max(1, ...s.distribution);
+    els.distribution.innerHTML = s.distribution.map((count, i) => {
+      const isToday = state.finished && state.won && state.guesses.length === i + 1;
+      const width = Math.max(8, Math.round((count / max) * 100));
+      return `<div class="dist-row">
+        <span aria-hidden="true">${i + 1}</span>
+        <div class="dist-bar-track">
+          <div class="dist-bar${isToday ? ' dist-bar--today' : ''}" style="width:${width}%"
+            role="img" aria-label="Won in ${i + 1} guesses: ${count} times">${count}</div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  /* ---------- countdown & day rollover ---------- */
+
+  function tick() {
+    const todayKey = L.londonDateKey();
+    if (todayKey !== puzzle.dateKey) {
+      puzzle = L.puzzleForDate(todayKey);
+      state = loadState(todayKey);
+      current = [];
+      say('A new profile has arrived.');
+      renderAll();
+      return;
+    }
+    if (state.finished) {
+      const ms = L.msUntilNextLondonMidnight();
+      const total = Math.max(0, Math.floor(ms / 1000));
+      const pad = (n) => String(n).padStart(2, '0');
+      els.countdown.textContent = `${pad(Math.floor(total / 3600))}:${pad(Math.floor((total % 3600) / 60))}:${pad(total % 60)}`;
+    }
+  }
+
+  /* ---------- wiring ---------- */
+
+  els.guess.addEventListener('click', submitGuess);
+  els.del.addEventListener('click', removeLast);
+  els.clear.addEventListener('click', clearCurrent);
+  els.share.addEventListener('click', shareResult);
+  $('howBtn').addEventListener('click', () => els.howDialog.showModal());
+  $('statsBtn').addEventListener('click', () => { renderStats(); els.statsDialog.showModal(); });
+  $('resultStatsBtn').addEventListener('click', () => { renderStats(); els.statsDialog.showModal(); });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    if (els.howDialog.open || els.statsDialog.open) return;
+    if (event.key === 'Enter') {
+      // Let focused buttons handle their own Enter press.
+      if (document.activeElement && document.activeElement.tagName === 'BUTTON') return;
+      event.preventDefault();
+      submitGuess();
+    } else if (event.key === 'Backspace') {
+      event.preventDefault();
+      removeLast();
+    } else {
+      const idx = KEYS.indexOf(event.key.toUpperCase());
+      if (idx >= 0) addNote(L.NOTES[idx].id);
+    }
+  });
+
+  renderAll();
+  if (state.finished) {
+    say(state.won ? 'Already solved today. Back at London midnight.' : 'Already played today. Back at London midnight.');
+  } else if (state.guesses.length > 0) {
+    say(`Welcome back — ${L.MAX_GUESSES - state.guesses.length} tries left today.`);
+  }
+  if (state.firstVisit && typeof els.howDialog.showModal === 'function') {
+    els.howDialog.showModal();
+  }
+  window.setInterval(tick, 1000);
+  tick();
+
+  if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => { /* offline support is a bonus */ });
+    });
+  }
+})();
