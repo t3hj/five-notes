@@ -385,6 +385,11 @@
   document.addEventListener('keydown', (event) => {
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     if (els.howDialog.open || els.statsDialog.open) return;
+    // Typing in the share fallback box is typing, not playing:
+    // Q-W-E-R-T added notes and Backspace deleted one instead.
+    const target = event.target;
+    if (target && (target.tagName === 'TEXTAREA' || target.tagName === 'INPUT'
+      || target.tagName === 'SELECT' || target.isContentEditable)) return;
     if (event.repeat && event.key !== 'Backspace') return;
     if (event.key === 'Enter') {
       // Let focused buttons handle their own Enter press.
