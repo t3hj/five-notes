@@ -223,11 +223,20 @@ function isWin(scored) {
     && scored.every((s) => s === 'exact');
 }
 
+/* A real answer: five known notes, never repeated. */
+function isRealAnswer(answer) {
+  return Array.isArray(answer) && answer.length === ANSWER_LENGTH
+    && answer.every((id) => Object.hasOwn(NOTE_BY_ID, id))
+    && new Set(answer).size === ANSWER_LENGTH;
+}
+
 /* Best-known state per note across all guesses, for the palette. */
 function noteStates(answer, guesses) {
   const rank = { absent: 0, present: 1, exact: 2 };
   const states = {};
-  if (!Array.isArray(answer) || !Array.isArray(guesses)) return states;
+  // Against a junk answer every known note read as absent, which
+  // the palette printed as knowledge nobody had.
+  if (!isRealAnswer(answer) || !Array.isArray(guesses)) return states;
   for (const guess of guesses) {
     if (!Array.isArray(guess) || guess.length !== answer.length) continue;
     const scored = scoreGuess(answer, guess);
@@ -253,9 +262,7 @@ function shareText({ number, dateKey, answer, guesses, url } = {}) {
   // pass already knows what a finished game looks like.
   // A real answer never repeats a note; five copies of rose is a
   // grid no puzzle could produce.
-  const realAnswer = Array.isArray(answer) && answer.length === ANSWER_LENGTH
-    && answer.every((id) => Object.hasOwn(NOTE_BY_ID, id))
-    && new Set(answer).size === ANSWER_LENGTH;
+  const realAnswer = isRealAnswer(answer);
   const repaired = realAnswer
     ? sanitiseGuesses(guesses, answer)
     : { guesses: [], finished: false, won: false };
@@ -370,7 +377,11 @@ function isDateKey(key) {
 
 function sanitiseGuesses(value, answer) {
   const guesses = [];
-  if (!Array.isArray(value)) return { guesses, finished: false, won: false };
+  // Five copies of rose "solved" an answer of five roses: a game
+  // no puzzle could produce must not repair into a finished win.
+  if (!Array.isArray(value) || !isRealAnswer(answer)) {
+    return { guesses, finished: false, won: false };
+  }
   for (const guess of value) {
     if (guesses.length >= MAX_GUESSES) break;
     if (!Array.isArray(guess) || guess.length !== ANSWER_LENGTH) continue;
@@ -400,6 +411,12 @@ function sanitiseStats(value) {
   if (stats.lastWinKey && stats.lastPlayedKey && stats.lastWinKey > stats.lastPlayedKey) {
     stats.lastWinKey = null;
   }
+  // No puzzle existed before No. 1, so a last game dated before it
+  // is hand-edited: the counts stand, the impossible dates and
+  // the streak built on them do not (the far-future repair in
+  // recordResult takes the same line).
+  if (stats.lastPlayedKey && stats.lastPlayedKey < EPOCH_KEY) stats.lastPlayedKey = null;
+  if (stats.lastWinKey && stats.lastWinKey < EPOCH_KEY) stats.lastWinKey = null;
   // The dates and the streak must tell the same story: a last win
   // with no wins behind it, a current streak with no last win, and
   // a streak still standing after a later played day (that day was
@@ -425,6 +442,21 @@ function sanitiseStats(value) {
       const trim = Math.min(excess, stats.distribution[i]);
       stats.distribution[i] -= trim;
       excess -= trim;
+    }
+    // The other direction contradicts too: five wins over an
+    // all-zero distribution printed a win rate the guess bars
+    // could not account for. A distribution that was recorded
+    // caps the wins it can prove; an absent one (an older save)
+    // leaves the wins standing.
+    const proven = stats.distribution.reduce((sum, n) => sum + n, 0);
+    if (proven < stats.wins) {
+      stats.wins = proven;
+      stats.currentStreak = Math.min(stats.currentStreak, stats.wins);
+      stats.maxStreak = Math.min(stats.maxStreak, stats.wins);
+      if (stats.wins === 0) {
+        stats.lastWinKey = null;
+        stats.currentStreak = 0;
+      }
     }
   }
   return stats;

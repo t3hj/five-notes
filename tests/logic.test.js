@@ -416,3 +416,29 @@ test('a date that never existed has no puzzle of its own', () => {
   assert.ok(Number.isNaN(L.diffDays('junk', '2026-01-01')));
   assert.equal(L.prettyDate('0999-01-01'), '1 Jan 999');
 });
+
+test('only a real answer can be won, and stats prove their wins', () => {
+  assert.deepEqual(
+    L.sanitiseGuesses([['rose', 'rose', 'rose', 'rose', 'rose']],
+      ['rose', 'rose', 'rose', 'rose', 'rose']),
+    { guesses: [], finished: false, won: false },
+  );
+  assert.deepEqual(L.noteStates(['x', 'x', 'x', 'x', 'x'],
+    [['rose', 'fig', 'iris', 'musk', 'amber']]), {});
+  const unproven = L.sanitiseStats({
+    played: 5, wins: 5, currentStreak: 5, maxStreak: 5,
+    lastPlayedKey: '2026-01-05', lastWinKey: '2026-01-05',
+    distribution: [0, 0, 0, 0, 0, 0],
+  });
+  assert.equal(unproven.wins, 0);
+  assert.equal(unproven.currentStreak, 0);
+  assert.equal(unproven.lastWinKey, null);
+  const preEpoch = L.sanitiseStats({
+    played: 1, wins: 1, currentStreak: 1, maxStreak: 1,
+    lastPlayedKey: '2020-01-01', lastWinKey: '2020-01-01',
+    distribution: [1, 0, 0, 0, 0, 0],
+  });
+  assert.equal(preEpoch.lastPlayedKey, null);
+  assert.equal(preEpoch.lastWinKey, null);
+  assert.equal(preEpoch.currentStreak, 0);
+});
