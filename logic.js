@@ -226,13 +226,21 @@ function shareText({ number, dateKey, answer, guesses, url } = {}) {
   // allows, junk rows crashed the grid, and a win buried mid-list
   // kept sharing rows played after the game had ended. The repair
   // pass already knows what a finished game looks like.
+  // A real answer never repeats a note; five copies of rose is a
+  // grid no puzzle could produce.
   const realAnswer = Array.isArray(answer) && answer.length === ANSWER_LENGTH
-    && answer.every((id) => Object.hasOwn(NOTE_BY_ID, id));
-  guesses = realAnswer ? sanitiseGuesses(guesses, answer).guesses : [];
+    && answer.every((id) => Object.hasOwn(NOTE_BY_ID, id))
+    && new Set(answer).size === ANSWER_LENGTH;
+  const repaired = realAnswer
+    ? sanitiseGuesses(guesses, answer)
+    : { guesses: [], finished: false, won: false };
+  guesses = repaired.guesses;
   // The guesses are the result; a separate won flag that disagrees
   // with them must not share an X for a solved grid (or a score
-  // for an unsolved one).
-  const won = guesses.length > 0 && isWin(scoreGuess(answer, guesses[guesses.length - 1]));
+  // for an unsolved one). An unfinished game has no result at
+  // all: sharing X/6 for zero guesses invents a loss, so only
+  // the header (and link) travel until the game is finished.
+  const won = repaired.won;
   const score = won ? `${guesses.length}/${MAX_GUESSES}` : `X/${MAX_GUESSES}`;
   const grid = guesses
     .map((guess) => scoreGuess(answer, guess).map((s) => SHARE_TILES[s]).join(''))
@@ -241,11 +249,14 @@ function shareText({ number, dateKey, answer, guesses, url } = {}) {
   // share: a caller passing No. 999 beside 1 Jan would share a
   // puzzle that never existed. Only a web link rides along — a
   // javascript: or data: string in the grid helps nobody.
-  const shownNumber = isDateKey(dateKey) ? puzzleNumber(dateKey) : number;
-  const header = isDateKey(dateKey)
+  // Dates before No. 1 have no number to share: Christmas 2025
+  // shared as "No. -6".
+  const dated = isDateKey(dateKey) && dateKey >= EPOCH_KEY;
+  const shownNumber = dated ? puzzleNumber(dateKey) : number;
+  const header = dated
     ? `Drydown No. ${shownNumber} — ${prettyDate(dateKey)}`
     : 'Drydown';
-  const lines = [header, score, grid];
+  const lines = repaired.finished ? [header, score, grid] : [header];
   // A link with a newline in it is two lines: the second one could
   // fake a whole other result under the real grid.
   if (typeof url === 'string' && /^https?:\/\/\S+$/.test(url)) lines.push(url);

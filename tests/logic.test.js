@@ -231,11 +231,17 @@ test('share score comes from the guesses, not a flag beside them', () => {
     number: 1, dateKey: '2026-01-01', answer, guesses: [answer], won: false,
   });
   assert.match(solved, /\n1\/6\n/);
+  const wrong = ['fig', 'iris', 'musk', 'cedar', 'amber'];
   const unsolved = L.shareText({
     number: 1, dateKey: '2026-01-01', answer,
-    guesses: [['fig', 'iris', 'musk', 'cedar', 'amber']], won: true,
+    guesses: Array(6).fill(wrong), won: true,
   });
   assert.match(unsolved, /\nX\/6\n/);
+  // One unsolved guess is an unfinished game, not a loss.
+  const partial = L.shareText({
+    number: 1, dateKey: '2026-01-01', answer, guesses: [wrong], won: true,
+  });
+  assert.ok(!partial.includes('/6'), partial);
 });
 
 test('repaired stats cannot contradict their own dates', () => {
@@ -299,9 +305,10 @@ test('share with a junk date or junk guesses still shares a grid', () => {
   assert.equal(L.prettyDate('junk'), '');
   const text = L.shareText({ dateKey: 'junk', answer, guesses: [answer] });
   assert.ok(text.startsWith('Drydown\n1/6\n'), text);
-  assert.ok(L.shareText({ dateKey: '2026-12-31', answer, guesses: null }).includes('X/6'));
-  assert.ok(L.shareText({ dateKey: '2026-12-31', answer: null, guesses: [answer] }).includes('X/6'));
-  assert.ok(L.shareText().includes('X/6'));
+  // An unfinished game has no result to share: no invented X/6.
+  assert.equal(L.shareText({ dateKey: '2026-12-31', answer, guesses: null }), 'Drydown No. 365 — 31 Dec 2026');
+  assert.equal(L.shareText({ dateKey: '2026-12-31', answer: null, guesses: [answer] }), 'Drydown No. 365 — 31 Dec 2026');
+  assert.equal(L.shareText(), 'Drydown');
 });
 
 test('repaired stats cannot block a game that was never played', () => {
@@ -356,4 +363,21 @@ test('no result records before the first puzzle or without a real outcome', () =
   assert.deepEqual(L.recordResult(null, '2026-12-31', 'yes', 3), L.emptyStats());
   assert.deepEqual(L.recordResult(null, '2026-12-31', false, 3), L.emptyStats());
   assert.equal(L.recordResult(null, '2026-12-31', false, 6).played, 1);
+});
+
+test('share cannot invent a loss, a negative number or a repeated answer', () => {
+  const { answer } = L.puzzleForDate('2026-12-31');
+  const wrong = answer.map((id) => (id === 'rose' ? 'fig' : 'rose'));
+  const partial = L.shareText({ dateKey: '2026-12-31', answer, guesses: [wrong, wrong] });
+  assert.ok(!partial.includes('X/6'), partial);
+  const lost = L.shareText({ dateKey: '2026-12-31', answer, guesses: Array(6).fill(wrong) });
+  assert.ok(lost.includes('X/6'), lost);
+  const early = L.shareText({ dateKey: '2025-12-25', answer, guesses: [answer] });
+  assert.ok(!early.includes('No. -'), early);
+  const repeated = L.shareText({
+    dateKey: '2026-12-31',
+    answer: ['rose', 'rose', 'rose', 'rose', 'rose'],
+    guesses: [['rose', 'rose', 'rose', 'rose', 'rose']],
+  });
+  assert.ok(!repeated.includes('1/6'), repeated);
 });
