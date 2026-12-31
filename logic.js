@@ -218,8 +218,13 @@ function shareText({ number, dateKey, answer, guesses, url }) {
   const grid = guesses
     .map((guess) => scoreGuess(answer, guess).map((s) => SHARE_TILES[s]).join(''))
     .join('\n');
-  const lines = [`Drydown No. ${number} — ${prettyDate(dateKey)}`, score, grid];
-  if (url) lines.push(url);
+  // The number belongs to the date, not to whoever assembled the
+  // share: a caller passing No. 999 beside 1 Jan would share a
+  // puzzle that never existed. Only a web link rides along — a
+  // javascript: or data: string in the grid helps nobody.
+  const shownNumber = isDateKey(dateKey) ? puzzleNumber(dateKey) : number;
+  const lines = [`Drydown No. ${shownNumber} — ${prettyDate(dateKey)}`, score, grid];
+  if (typeof url === 'string' && /^https?:\/\//.test(url)) lines.push(url);
   return lines.join('\n');
 }
 

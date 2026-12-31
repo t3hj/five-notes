@@ -268,3 +268,13 @@ test('recording a result repairs junk and refuses impossible games', () => {
   assert.equal(counted.played, 1);
   assert.deepEqual(counted.distribution, [0, 0, 1, 0, 0, 0]);
 });
+
+test('share header number comes from the date, link must be a web link', () => {
+  const answer = ['rose', 'iris', 'musk', 'cedar', 'amber'];
+  const text = L.shareText({
+    number: 999, dateKey: '2026-01-01', answer, guesses: [answer],
+    url: 'javascript:alert(1)',
+  });
+  assert.match(text, /^Drydown No\. 1 — 1 Jan 2026\n1\/6\n/);
+  assert.ok(!text.includes('javascript:'));
+});
