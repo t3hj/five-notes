@@ -276,9 +276,25 @@ function recordResult(stats, dateKey, won, guessCount) {
   // recorded as fact, leaving wins the distribution could not
   // account for. Neither is a finished game.
   stats = sanitiseStats(stats);
-  if (!isDateKey(dateKey)) return stats;
+  // No puzzle existed before No. 1, and a truthy string is not a
+  // win: both recorded results for games that never happened.
+  if (!isDateKey(dateKey) || dateKey < EPOCH_KEY) return stats;
+  if (typeof won !== 'boolean') return stats;
   if (won && !(Number.isInteger(guessCount) && guessCount >= 1 && guessCount <= MAX_GUESSES)) {
     return stats;
+  }
+  if (!won && guessCount !== undefined && guessCount !== MAX_GUESSES) {
+    // A loss takes all six tries; a loss in three is an unfinished
+    // game being counted as played.
+    return stats;
+  }
+  if (stats.lastPlayedKey && diffDays(dateKey, stats.lastPlayedKey) > 7) {
+    // A last-played day years ahead of the game being recorded is
+    // hand-edited data, not a clock set backwards: left in place
+    // it refused every real result from then on, forever. The
+    // counts stand; the impossible dates and the streak built on
+    // them do not. A week of skew is still tolerated below.
+    stats = { ...stats, currentStreak: 0, lastPlayedKey: null, lastWinKey: null };
   }
   // Same date twice never double-counts, and a clock set backwards
   // must not replay an earlier date over a later streak.

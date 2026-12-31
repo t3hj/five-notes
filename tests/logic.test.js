@@ -335,3 +335,25 @@ test('clue, win check and palette states survive junk', () => {
   assert.deepEqual(L.noteStates(null, null), {});
   assert.deepEqual(L.noteStates(L.puzzleForDate('2026-12-31').answer, [null, 'junk']), {});
 });
+
+test('a far-future last-played day cannot block every real game', () => {
+  const edited = {
+    played: 1, wins: 1, currentStreak: 1, maxStreak: 1,
+    lastPlayedKey: '2999-01-01', lastWinKey: '2999-01-01',
+    distribution: [1, 0, 0, 0, 0, 0],
+  };
+  const counted = L.recordResult(edited, '2026-12-31', true, 3);
+  assert.equal(counted.played, 2);
+  assert.equal(counted.lastPlayedKey, '2026-12-31');
+  assert.equal(counted.currentStreak, 1);
+  // A week of clock skew still cannot replay over a streak.
+  const skewed = { ...edited, lastPlayedKey: '2027-01-03', lastWinKey: '2027-01-03' };
+  assert.equal(L.recordResult(skewed, '2026-12-31', true, 3).played, 1);
+});
+
+test('no result records before the first puzzle or without a real outcome', () => {
+  assert.deepEqual(L.recordResult(null, '2025-12-31', true, 3), L.emptyStats());
+  assert.deepEqual(L.recordResult(null, '2026-12-31', 'yes', 3), L.emptyStats());
+  assert.deepEqual(L.recordResult(null, '2026-12-31', false, 3), L.emptyStats());
+  assert.equal(L.recordResult(null, '2026-12-31', false, 6).played, 1);
+});
