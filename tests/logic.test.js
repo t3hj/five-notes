@@ -552,3 +552,23 @@ test('recording today cannot outrun the calendar either', () => {
   assert.ok(recorded.distribution.reduce((a, b) => a + b, 0) <= recorded.wins);
   assert.ok(recorded.maxStreak <= recorded.wins);
 });
+
+test('an encoded invisible mark does not ride in a share link', () => {
+  const answer = L.puzzleForDate('2026-12-31').answer;
+  for (const url of [
+    'https://example.com/%E2%80%8Bdrydown',
+    'https://exam%E2%80%8Bple.com/',
+    'https://example.com/%E2%80%AEevil',
+    'https://example.com/%00',
+    'https://example.com/%0ADrydown',
+    'https://example.com/%zz',
+  ]) {
+    const shared = L.shareText({ dateKey: '2026-12-31', answer, guesses: [answer], url });
+    assert.ok(!shared.includes('example.com'), url);
+  }
+  const plain = L.shareText({
+    dateKey: '2026-12-31', answer, guesses: [answer],
+    url: 'https://example.com/dry%20down',
+  });
+  assert.ok(plain.includes('https://example.com/dry%20down'), plain);
+});

@@ -304,8 +304,17 @@ function shareText({ number, dateKey, answer, guesses, url } = {}) {
   // other invisible marks ride along percent-encoded, so the
   // shared link is not the address it appears to be either.
   let shareUrl = null;
-  if (typeof url === 'string' && /^https?:\/\/\S+$/.test(url)
-    && !/[\u00ad\u034f\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff\ufff9-\ufffb\u{e0001}\u{e0020}-\u{e007f}]/u.test(url)) {
+  // Percent-encoding is the same mark in a coat: %E2%80%8B in the
+  // path decodes to a zero-width space, %00 to a NUL, and one in
+  // the host is silently removed by the URL parser, changing the
+  // host the link actually points at. Decode before judging, and
+  // a malformed escape is not a link worth sharing either.
+  let decodedUrl = null;
+  if (typeof url === 'string') {
+    try { decodedUrl = decodeURIComponent(url); } catch { decodedUrl = null; }
+  }
+  if (typeof url === 'string' && decodedUrl !== null && /^https?:\/\/\S+$/.test(url)
+    && !/[\u0000-\u001f\u007f\u00ad\u034f\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff\ufff9-\ufffb\u{e0001}\u{e0020}-\u{e007f}]/u.test(decodedUrl)) {
     try {
       const parsed = new URL(url);
       // The query and fragment never ride along: a link opened
