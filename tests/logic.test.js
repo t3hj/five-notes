@@ -453,3 +453,15 @@ test('a share link carries no password and no bidi tricks', () => {
   assert.ok(L.shareText({ ...base, url: 'https://example.com/game' })
     .endsWith('https://example.com/game'));
 });
+
+test('the service worker only touches its own caches and shell', () => {
+  // Cache storage is origin-wide: on GitHub Pages every project
+  // site shares it, so deleting "every other cache" wiped other
+  // apps' offline copies, and caching any same-origin GET let a
+  // variant page overwrite a shell file.
+  const sw = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.match(sw, /startsWith\('drydown-'\)/);
+  assert.match(sw, /SHELL\.includes/);
+  assert.match(sw, /cacheName: CACHE/);
+  assert.ok(!/keys\.filter\(\(k\) => k !== CACHE\)/.test(sw));
+});

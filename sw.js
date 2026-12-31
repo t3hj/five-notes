@@ -2,7 +2,7 @@
 
 /* Drydown offline support: cache the app shell, serve it stale-while-revalidate. */
 
-const CACHE = 'drydown-v8';
+const CACHE = 'drydown-v9';
 const SHELL = [
   '.',
   'index.html',
@@ -26,7 +26,13 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      // Cache storage is shared by every app on this origin (on
+      // GitHub Pages that is every project site): deleting every
+      // other cache wiped Sillage's offline copy, not just old
+      // Drydown ones.
+      .then((keys) => Promise.all(keys
+        .filter((k) => k.startsWith('drydown-') && k !== CACHE)
+        .map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -35,10 +41,16 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
   event.respondWith(
-    caches.match(request, { ignoreSearch: true }).then((cached) => {
+    caches.match(request, { ignoreSearch: true, cacheName: CACHE }).then((cached) => {
       const network = fetch(request)
         .then((response) => {
-          if (response.ok) {
+          // Only the shell is cached: any same-origin GET used to
+          // be stored under its query-stripped path, so a variant
+          // or unrelated page could overwrite a shell file and
+          // the cache grew without bound.
+          const scopePath = new URL(self.registration.scope).pathname;
+          const path = new URL(request.url).pathname.slice(scopePath.length);
+          if (response.ok && SHELL.includes(path === '' ? '.' : path)) {
             const copy = response.clone();
             // Cache under the plain path: a shared link's tracking
             // query used to mint a fresh cache entry per visit.
@@ -54,7 +66,7 @@ self.addEventListener('fetch', (event) => {
           // Offline at an address the cache never stored (a shared
           // link with a path): serve the shell, not a browser error.
           if (request.mode === 'navigate') {
-            const shell = await caches.match('index.html', { ignoreSearch: true });
+            const shell = await caches.match('index.html', { ignoreSearch: true, cacheName: CACHE });
             if (shell) return shell;
           }
           throw new Error('offline and not cached');
