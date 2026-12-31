@@ -324,3 +324,14 @@ test('a streak from the far future is not a live streak', () => {
   assert.equal(L.liveStreak({ lastWinKey: '2027-01-01', currentStreak: 5 }, '2026-12-31'), 5);
   assert.equal(L.liveStreak({ lastWinKey: 'junk', currentStreak: 5 }, '2026-12-31'), 0);
 });
+
+test('clue, win check and palette states survive junk', () => {
+  assert.equal(L.clueFor([]), 'A mystery profile.');
+  assert.equal(L.clueFor(['nope']), 'A mystery profile.');
+  assert.equal(L.clueFor(null), 'A mystery profile.');
+  assert.equal(L.isWin([]), false);
+  assert.equal(L.isWin(null), false);
+  assert.equal(L.isWin(['exact', 'exact', 'exact', 'exact']), false);
+  assert.deepEqual(L.noteStates(null, null), {});
+  assert.deepEqual(L.noteStates(L.puzzleForDate('2026-12-31').answer, [null, 'junk']), {});
+});

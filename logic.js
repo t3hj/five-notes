@@ -138,7 +138,11 @@ function puzzleForDate(key) {
  */
 function clueFor(answer) {
   const counts = new Map();
-  for (const id of answer) {
+  // An unknown note has no family to clue: it crashed the header
+  // instead of simply not being part of the blend.
+  const known = Array.isArray(answer) ? answer.filter((id) => Object.hasOwn(NOTE_BY_ID, id)) : [];
+  if (!known.length) return 'A mystery profile.';
+  for (const id of known) {
     const family = NOTE_BY_ID[id].family;
     counts.set(family, (counts.get(family) || 0) + 1);
   }
@@ -190,14 +194,19 @@ function scoreGuess(answer, guess) {
 }
 
 function isWin(scored) {
-  return scored.every((s) => s === 'exact');
+  // An empty score is not a win: every() on nothing is true, and
+  // a blank row would have counted as solved.
+  return Array.isArray(scored) && scored.length === ANSWER_LENGTH
+    && scored.every((s) => s === 'exact');
 }
 
 /* Best-known state per note across all guesses, for the palette. */
 function noteStates(answer, guesses) {
   const rank = { absent: 0, present: 1, exact: 2 };
   const states = {};
+  if (!Array.isArray(answer) || !Array.isArray(guesses)) return states;
   for (const guess of guesses) {
+    if (!Array.isArray(guess)) continue;
     const scored = scoreGuess(answer, guess);
     guess.forEach((id, i) => {
       if (states[id] === undefined || rank[scored[i]] > rank[states[id]]) {
