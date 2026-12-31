@@ -345,6 +345,14 @@ function sanitiseStats(value) {
   // a loss, or it would be the last win) are all hand-edited
   // contradictions the stats dialog would print as records.
   if (stats.wins === 0) stats.lastWinKey = null;
+  // No games played means no last game: a stray lastPlayedKey
+  // beside played 0 made recordResult refuse that date for good,
+  // so a wiped-but-dated save could never count today's game.
+  if (stats.played === 0) stats.lastPlayedKey = null;
+  // A last win is also a last played day at the earliest; leaving
+  // lastPlayedKey empty beside it let the same win be recorded
+  // again as a second game.
+  if (stats.lastWinKey && !stats.lastPlayedKey) stats.lastPlayedKey = stats.lastWinKey;
   if (!stats.lastWinKey) stats.currentStreak = 0;
   if (stats.lastWinKey && stats.lastPlayedKey && stats.lastPlayedKey > stats.lastWinKey) {
     stats.currentStreak = 0;
@@ -363,10 +371,12 @@ function sanitiseStats(value) {
 
 /* A streak only counts as live if the last win was today or yesterday. */
 function liveStreak(stats, todayKey) {
-  if (!stats.lastWinKey) return 0;
+  if (!stats || !isDateKey(stats.lastWinKey) || !isDateKey(todayKey)) return 0;
   const gap = diffDays(stats.lastWinKey, todayKey);
-  // A negative gap is a clock set backwards, not a missed day.
-  return gap <= 1 ? stats.currentStreak : 0;
+  // A gap of -1 is a clock set back a day, not a missed day. A
+  // last win years in the future is hand-edited data, and it kept
+  // a streak on screen forever.
+  return gap >= -1 && gap <= 1 ? stats.currentStreak : 0;
 }
 
 const api = {

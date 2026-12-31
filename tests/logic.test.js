@@ -303,3 +303,24 @@ test('share with a junk date or junk guesses still shares a grid', () => {
   assert.ok(L.shareText({ dateKey: '2026-12-31', answer: null, guesses: [answer] }).includes('X/6'));
   assert.ok(L.shareText().includes('X/6'));
 });
+
+test('repaired stats cannot block a game that was never played', () => {
+  const wiped = L.sanitiseStats({ played: 0, wins: 0, lastPlayedKey: '2026-12-31' });
+  assert.equal(wiped.lastPlayedKey, null);
+  const counted = L.recordResult(wiped, '2026-12-31', true, 2);
+  assert.equal(counted.played, 1);
+  assert.equal(counted.wins, 1);
+  const winOnly = L.sanitiseStats({
+    played: 5, wins: 5, currentStreak: 5, maxStreak: 5,
+    lastWinKey: '2026-12-31', lastPlayedKey: null, distribution: [0, 0, 5, 0, 0, 0],
+  });
+  assert.equal(winOnly.lastPlayedKey, '2026-12-31');
+  assert.equal(L.recordResult(winOnly, '2026-12-31', true, 3).played, 5);
+});
+
+test('a streak from the far future is not a live streak', () => {
+  assert.equal(L.liveStreak(null, '2026-12-31'), 0);
+  assert.equal(L.liveStreak({ lastWinKey: '2999-01-01', currentStreak: 5 }, '2026-12-31'), 0);
+  assert.equal(L.liveStreak({ lastWinKey: '2027-01-01', currentStreak: 5 }, '2026-12-31'), 5);
+  assert.equal(L.liveStreak({ lastWinKey: 'junk', currentStreak: 5 }, '2026-12-31'), 0);
+});
