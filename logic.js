@@ -209,7 +209,11 @@ function noteStates(answer, guesses) {
 
 const SHARE_TILES = { exact: '🟩', present: '🟨', absent: '⬛' };
 
-function shareText({ number, dateKey, answer, guesses, won, url }) {
+function shareText({ number, dateKey, answer, guesses, url }) {
+  // The guesses are the result; a separate won flag that disagrees
+  // with them must not share an X for a solved grid (or a score
+  // for an unsolved one).
+  const won = guesses.length > 0 && isWin(scoreGuess(answer, guesses[guesses.length - 1]));
   const score = won ? `${guesses.length}/${MAX_GUESSES}` : `X/${MAX_GUESSES}`;
   const grid = guesses
     .map((guess) => scoreGuess(answer, guess).map((s) => SHARE_TILES[s]).join(''))

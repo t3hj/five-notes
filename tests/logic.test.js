@@ -224,3 +224,16 @@ test('repaired stats cannot claim a best streak beyond the wins', () => {
   const stats = L.sanitiseStats({ played: 2, wins: 1, currentStreak: 1, maxStreak: 999 });
   assert.equal(stats.maxStreak, 1);
 });
+
+test('share score comes from the guesses, not a flag beside them', () => {
+  const answer = ['rose', 'iris', 'musk', 'cedar', 'amber'];
+  const solved = L.shareText({
+    number: 1, dateKey: '2026-01-01', answer, guesses: [answer], won: false,
+  });
+  assert.match(solved, /\n1\/6\n/);
+  const unsolved = L.shareText({
+    number: 1, dateKey: '2026-01-01', answer,
+    guesses: [['fig', 'iris', 'musk', 'cedar', 'amber']], won: true,
+  });
+  assert.match(unsolved, /\nX\/6\n/);
+});
