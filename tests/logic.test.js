@@ -1610,3 +1610,16 @@ test('a stats date in another digit script is still that date', () => {
     assert.equal(L.recordResult(stats, '2026-06-01', true, 2).played, 3, spelled);
   }
 });
+
+test('an accented note id does not reopen the day', () => {
+  // Capitals, padding and invisible marks fold in note ids,
+  // but an accent typed over a letter ("bérgámot") read as an
+  // unknown note, so the finished game repaired to no guesses
+  // and the day reopened.
+  const answer = L.puzzleForDate('2026-06-01').answer;
+  const accented = answer.map((id) => id.replace('e', 'é').replace('a', 'á'));
+  const repaired = L.sanitiseGuesses([accented], answer);
+  assert.deepEqual(repaired.guesses, [answer]);
+  assert.equal(repaired.finished, true);
+  assert.equal(repaired.won, true);
+});

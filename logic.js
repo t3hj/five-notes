@@ -597,9 +597,10 @@ function sanitiseGuesses(value, answer) {
     // a hand-written save read as unknown notes and the
     // finished game repaired to no guesses, reopening the day.
     // Invisible marks inside the id are the same respelling:
-    // a zero-width space in "bergamot" reopened it again.
+    // a zero-width space in "bergamot" reopened it again, and
+    // so did an accent typed over a letter ("bérgámot").
     const guess = rawGuess.map((id) => (typeof id === 'string'
-      ? id.normalize('NFKC')
+      ? id.normalize('NFKD').replace(/\p{M}/gu, '')
         .replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u180e\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060-\u206f\ufe00-\ufe0f\ufeff\ufff9-\ufffb\u{e0001}\u{e0020}-\u{e007f}\u{e0100}-\u{e01ef}]/gu, '')
         .trim().toLowerCase() : id));
     if (!guess.every((id) => Object.hasOwn(NOTE_BY_ID, id))) continue;
