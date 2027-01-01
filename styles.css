@@ -402,7 +402,14 @@ kbd {
      at about 1.2:1 on white: the board and result printed
      blank. Dark text, no glow, no controls on paper. */
   body { background: #fff; color: #14201a; }
-  .glow, .controls, .icon-btn, .share-fallback { display: none; }
+  /* Buttons do nothing on paper, and the ghost Stats button
+     printed cream on white beside the fixed Share button. */
+  .glow, .controls, .icon-btn, .share-fallback, .result-actions,
+  .dialog-close, .dialog-start { display: none; }
+  .dialog { background: #fff; color: #14201a; border-color: #9aa58f; }
+  .dialog p, .legend, .example-note { color: #2c382c; }
+  .dialog strong, .dialog h2 { color: #14201a; }
+  .message--warn { color: #8c3b2a; }
   .kicker, .clue-label, .streak { color: #6b5312; }
   .dateline, .footer, .countdown, .tile--absent, .note-btn-meta { color: #3f4a3a; }
   .clue, .result, .tile, .note-btn, .chip { border-color: #9aa58f; background: #fff; }
