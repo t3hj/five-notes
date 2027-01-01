@@ -1196,3 +1196,16 @@ test('the win rate never rounds a loss away or a win out', () => {
   const app = fs.readFileSync(require('node:path').join(__dirname, '..', 'app.js'), 'utf8');
   assert.match(app, /L\.winPercent\(s\)/);
 });
+
+test('the service worker answers only for its own shell files', () => {
+  // Scope alone is not enough on the shared origin: a worker
+  // registered at the root has every sibling app inside its
+  // scope, so it intercepted their pages too and its offline
+  // fallback served the Drydown shell where a sibling should
+  // have been. Only the shell files are Drydown's to answer for.
+  const sw = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'sw.js'), 'utf8');
+  const fetchHandler = sw.slice(sw.indexOf("addEventListener('fetch'"));
+  assert.match(fetchHandler, /if \(!SHELL\.includes\(path === '' \? '\.' : path\)\) return;/);
+  assert.ok(fetchHandler.indexOf('SHELL.includes') < fetchHandler.indexOf('respondWith'),
+    'the shell check must come before respondWith');
+});

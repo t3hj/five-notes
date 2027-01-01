@@ -2,7 +2,7 @@
 
 /* Drydown offline support: cache the app shell, serve it stale-while-revalidate. */
 
-const CACHE = 'drydown-v39';
+const CACHE = 'drydown-v40';
 const SHELL = [
   '.',
   'index.html',
@@ -44,19 +44,25 @@ self.addEventListener('fetch', (event) => {
   // shared GitHub Pages origin a worker scoped wider than its
   // folder (or moved to the root) would intercept a sibling
   // app's pages, and its offline fallback would serve the
-  // Drydown shell where Sillage should have been.
+  // Drydown shell where that app should have been. Scope alone
+  // does not settle it at the root, where every sibling sits
+  // inside the scope: only the shell files themselves are
+  // Drydown's to answer for, and everything else is left to
+  // the browser (and its own worker) untouched.
   const scopePath = new URL(self.registration.scope).pathname;
   if (!new URL(request.url).pathname.startsWith(scopePath)) return;
+  const path = new URL(request.url).pathname.slice(scopePath.length);
+  if (!SHELL.includes(path === '' ? '.' : path)) return;
   event.respondWith(
     caches.match(request, { ignoreSearch: true, cacheName: CACHE }).then((cached) => {
       const network = fetch(request)
         .then((response) => {
-          // Only the shell is cached: any same-origin GET used to
-          // be stored under its query-stripped path, so a variant
-          // or unrelated page could overwrite a shell file and
-          // the cache grew without bound.
-          const path = new URL(request.url).pathname.slice(scopePath.length);
-          if (response.ok && SHELL.includes(path === '' ? '.' : path)) {
+          // Only the shell reaches here, and only a good copy of
+          // it is cached: any same-origin GET used to be stored
+          // under its query-stripped path, so a variant or
+          // unrelated page could overwrite a shell file and the
+          // cache grew without bound.
+          if (response.ok) {
             const copy = response.clone();
             // Cache under the plain path: a shared link's tracking
             // query used to mint a fresh cache entry per visit.
@@ -72,8 +78,9 @@ self.addEventListener('fetch', (event) => {
         })
         .catch(async () => {
           if (cached) return cached;
-          // Offline at an address the cache never stored (a shared
-          // link with a path): serve the shell, not a browser error.
+          // Offline at the game's own address with no cached copy
+          // of that spelling of it: serve the shell, not a
+          // browser error.
           if (request.mode === 'navigate') {
             const shell = await caches.match('index.html', { ignoreSearch: true, cacheName: CACHE });
             if (shell) return shell;
