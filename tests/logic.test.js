@@ -1555,3 +1555,18 @@ test('a stats date in another unambiguous spelling is still that date', () => {
       null, junk);
   }
 });
+
+test('a count in fullwidth digits is still that count', () => {
+  // Note ids and dates fold their spellings, but a count
+  // written "５" read as zero: the startup save then overwrote
+  // the real record with the wiped one.
+  const stats = L.sanitiseStats({
+    played: '５', wins: '３', currentStreak: '２', maxStreak: '２',
+    lastPlayedKey: '2026-06-01', lastWinKey: '2026-06-01',
+    distribution: ['０', '３', '０', '０', '０', '０'],
+  });
+  assert.equal(stats.played, 5);
+  assert.equal(stats.wins, 3);
+  assert.equal(stats.currentStreak, 2);
+  assert.equal(L.recordResult(L.emptyStats(), '2026-06-01', true, '２').wins, 1);
+});

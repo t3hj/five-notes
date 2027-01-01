@@ -621,7 +621,13 @@ function sanitiseGuesses(value, answer) {
  * not counts. */
 function countOf(n) {
   if (Number.isInteger(n) && n > 0) return n;
-  if (typeof n === 'string' && /^[0-9]+$/.test(n.trim())) return Number(n.trim());
+  // Compatibility digits are digits: a count written in
+  // fullwidth ("５") read as zero and the startup save wiped
+  // the record it could not read.
+  if (typeof n === 'string') {
+    const folded = n.normalize('NFKC').trim();
+    if (/^[0-9]+$/.test(folded)) return Number(folded);
+  }
   return 0;
 }
 
