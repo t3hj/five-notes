@@ -2,7 +2,7 @@
 
 /* Drydown offline support: cache the app shell, serve it stale-while-revalidate. */
 
-const CACHE = 'drydown-v74';
+const CACHE = 'drydown-v75';
 const SHELL = [
   '.',
   'index.html',
@@ -15,6 +15,10 @@ const SHELL = [
   'icons/icon-512.png',
 ];
 
+// The files the game cannot run without. Icons and the
+// manifest are decoration beside them.
+const CORE = ['index.html', 'styles.css', 'logic.js', 'app.js'];
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE)
@@ -22,7 +26,17 @@ self.addEventListener('install', (event) => {
       // a single missing icon rejected the whole install and
       // the game had no offline copy at all. A file that fails
       // here is fetched and cached on its first real request.
-      .then((cache) => Promise.allSettled(SHELL.map((path) => cache.add(path))))
+      // But an update whose core files failed must not install
+      // either: activate would delete the previous, working
+      // cache and leave the incomplete shell as the offline
+      // game. The core lands whole or the old copy stands.
+      .then(async (cache) => {
+        await Promise.allSettled(SHELL.map((path) => cache.add(path)));
+        const landed = await Promise.all(CORE.map((path) => cache.match(path)));
+        if (landed.some((response) => !response)) {
+          throw new Error('core shell incomplete');
+        }
+      })
       .then(() => self.skipWaiting()),
   );
 });

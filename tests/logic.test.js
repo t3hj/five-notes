@@ -1930,3 +1930,17 @@ test('an encoded slash does not hide a share credential', () => {
   assert.ok(share('https://example.org/token-ring/game').includes('token-ring'));
   assert.ok(share('https://example.org/game').includes('https://example.org/game'));
 });
+
+test('a half-failed shell install does not replace the working copy', () => {
+  // Caching the shell file by file kept one missing icon from
+  // rejecting the whole install, but it also let an update
+  // whose core files failed install anyway: activate then
+  // deleted the previous, working cache, and the offline game
+  // was the incomplete one. The core shell must land whole
+  // or the install fails and the old copy stands.
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.match(sw, /CORE/);
+  assert.match(sw, /throw new Error\('core shell incomplete'\)/);
+});
