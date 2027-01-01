@@ -464,6 +464,10 @@ function emptyStats() {
     maxStreak: 0,
     lastPlayedKey: null,
     lastWinKey: null,
+    // Set only while the counts run past today's horizon (a
+    // clock set backwards): the date they run through, kept
+    // after the last-played day itself is dropped below.
+    countsThroughKey: null,
     distribution: [0, 0, 0, 0, 0, 0], // wins in 1..6 guesses
   };
 }
@@ -542,6 +546,10 @@ function recordResult(stats, dateKey, won, guessCount) {
     distribution: Array.isArray(stats.distribution) ? [...stats.distribution] : null,
     played: stats.played + 1,
     lastPlayedKey: dateKey,
+    // A game recorded against today's calendar settles the
+    // counts inside it (the trim above): the marker that kept
+    // them past the horizon has nothing left to protect.
+    countsThroughKey: null,
   };
   if (won) {
     const continued = stats.lastWinKey !== null && diffDays(stats.lastWinKey, dateKey) === 1;
@@ -607,6 +615,8 @@ function sanitiseStats(value) {
   );
   stats.lastPlayedKey = isDateKey(value.lastPlayedKey) ? value.lastPlayedKey : null;
   stats.lastWinKey = isDateKey(value.lastWinKey) ? value.lastWinKey : null;
+  stats.countsThroughKey = isDateKey(value.countsThroughKey)
+    && value.countsThroughKey >= EPOCH_KEY ? value.countsThroughKey : null;
   if (stats.lastWinKey && stats.lastPlayedKey && stats.lastWinKey > stats.lastPlayedKey) {
     stats.lastWinKey = null;
   }
@@ -658,12 +668,18 @@ function sanitiseStats(value) {
   // and the startup save then overwrote the real record with the
   // capped one, permanently. Dated counts are already capped by
   // their own last-played day above; only dateless counts answer
-  // to today's horizon alone.
+  // to today's horizon alone. Nulling the future dates below
+  // then made the counts dateless, so the save written back was
+  // capped to the wrong horizon on the very next load and the
+  // year was wiped anyway: countsThroughKey remembers the date
+  // the counts run through, without letting it stand as a last
+  // played or won day, until the calendar catches up.
   const todayHorizon = puzzleNumber(londonDateKey()) + 7;
+  const datedThrough = [stats.lastPlayedKey, stats.lastWinKey, stats.countsThroughKey]
+    .filter(Boolean).sort().pop() || null;
   const horizon = Math.max(
     todayHorizon,
-    stats.lastPlayedKey ? puzzleNumber(stats.lastPlayedKey) : 0,
-    stats.lastWinKey ? puzzleNumber(stats.lastWinKey) : 0,
+    datedThrough ? puzzleNumber(datedThrough) : 0,
   );
   if (stats.lastPlayedKey && puzzleNumber(stats.lastPlayedKey) > todayHorizon) {
     stats.lastPlayedKey = null;
@@ -685,6 +701,11 @@ function sanitiseStats(value) {
   stats.wins = Math.min(stats.wins, stats.played);
   stats.currentStreak = Math.min(stats.currentStreak, stats.wins);
   stats.maxStreak = Math.min(stats.maxStreak, stats.wins);
+  // The marker stands only while the counts need it: once they
+  // fit inside today's horizon it is dropped, so an ordinary
+  // save never carries one.
+  stats.countsThroughKey = stats.played > 0 && stats.played > todayHorizon
+    ? datedThrough : null;
   // A distribution that is present but not a list ("junk", an
   // object) is corrupt, not absent: it left ten wins standing
   // over all-zero bars, a 100% win rate the guess distribution
@@ -849,6 +870,12 @@ function stateRegresses(current, next) {
       return true;
     }
   }
+  // The counts-through marker only moves when a game is recorded
+  // (played grows): the same counts arriving without it would be
+  // capped to today's horizon on the next load.
+  if (count(next, 'played') === count(current, 'played')
+    && day(current, 'countsThroughKey')
+    && day(next, 'countsThroughKey') !== day(current, 'countsThroughKey')) return true;
   // Played grows only when a game finishes: the same unfinished
   // rows arriving with played, wins and a streak all one higher
   // printed a win nobody played, and a finished game counted a

@@ -1302,3 +1302,42 @@ test('a finish from another tab does not strand focus', () => {
   assert.match(storage, /document\.activeElement === els\.shareFallback/);
   assert.match(storage, /if \(focusInPlay && state\.finished\) els\.share\.focus\(\{ preventScroll: true \}\);/);
 });
+
+test('a clock set backwards keeps its stats across reloads', () => {
+  // The repair kept a real year's counts against a 2025 clock
+  // but dropped the dates that proved them, and the startup
+  // save wrote that dateless record back: the next load capped
+  // it to the 2025 horizon and the year was gone.
+  const RealDate = Date;
+  const fixed = RealDate.parse('2025-06-01T12:00:00Z');
+  globalThis.Date = class extends RealDate {
+    constructor(...args) { super(...(args.length ? args : [fixed])); }
+    static now() { return fixed; }
+  };
+  try {
+    const repaired = L.sanitiseStats({
+      played: 365, wins: 100, currentStreak: 5, maxStreak: 20,
+      lastPlayedKey: '2026-12-31', lastWinKey: '2026-12-31',
+      distribution: [10, 20, 30, 20, 10, 10],
+    });
+    assert.equal(repaired.played, 365);
+    assert.equal(repaired.lastPlayedKey, null);
+    assert.deepEqual(L.sanitiseStats(repaired), repaired);
+    assert.equal(L.sanitiseStats(L.sanitiseStats(repaired)).played, 365);
+  } finally {
+    globalThis.Date = RealDate;
+  }
+  // Far-future dated counts settle in one pass the same way,
+  // and recording a real game trims them back to the calendar
+  // and drops the marker.
+  const future = L.sanitiseStats({
+    played: 99999, wins: 3, currentStreak: 0, maxStreak: 3,
+    lastPlayedKey: '2999-01-01', lastWinKey: null,
+    distribution: [0, 0, 0, 0, 0, 3],
+  });
+  assert.deepEqual(L.sanitiseStats(future), future);
+  const today = L.londonDateKey();
+  const recorded = L.recordResult(future, today, true, 1);
+  assert.equal(recorded.played, L.puzzleNumber(today));
+  assert.equal(recorded.countsThroughKey, null);
+});
