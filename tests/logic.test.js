@@ -776,3 +776,15 @@ test('a share link is a public address or no link at all', () => {
   assert.ok(L.shareText({ ...base, url: 'https://t3hj.github.io/drydown/' })
     .includes('https://t3hj.github.io/drydown/'));
 });
+
+test('a finished game cannot flip its result in another tab', () => {
+  const row = ['rose', 'fig', 'iris', 'musk', 'amber'];
+  const stats = { played: 1, wins: 0, currentStreak: 0, maxStreak: 0,
+    distribution: [0, 0, 0, 0, 0, 0], lastPlayedKey: '2026-12-31', lastWinKey: null };
+  const loss = { guesses: [row], finished: true, won: false, stats };
+  const flipped = { guesses: [row], finished: true, won: true,
+    stats: { ...stats, wins: 1, currentStreak: 1, maxStreak: 1,
+      distribution: [1, 0, 0, 0, 0, 0], lastWinKey: '2026-12-31' } };
+  assert.equal(L.stateRegresses(loss, flipped), true);
+  assert.equal(L.stateRegresses(loss, loss), false);
+});

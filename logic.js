@@ -665,6 +665,11 @@ function stateRegresses(current, next) {
   }
   if (next.guesses.length < current.guesses.length) return true;
   if (current.finished && !next.finished) return true;
+  // A finished game cannot change its result either: the same
+  // rows arriving with won flipped (and stats to match) rewrote
+  // a loss into a win this tab never played.
+  if (current.finished && next.finished
+    && Boolean(current.won) !== Boolean(next.won)) return true;
   const sameRow = (a, b) => Array.isArray(a) && Array.isArray(b)
     && a.length === b.length && a.every((id, i) => id === b[i]);
   if (!current.guesses.every((row, i) => sameRow(row, next.guesses[i]))) return true;
