@@ -1724,3 +1724,15 @@ test('a save dated in another spelling is still today', () => {
   assert.match(app, /L\.dateKeyOf\(usable\.dateKey\) === todayKey/);
   assert.match(app, /L\.dateKeyOf\(saved\.dateKey\) !== puzzle\.dateKey/);
 });
+
+test('a note name written as words is still that note', () => {
+  // Capitals, accents, invisible marks and tile codes all fold,
+  // but the natural two-word spelling "sandal wood" (and a
+  // trailing full stop from a hand-written list) read as unknown
+  // notes and the finished game repaired to no guesses.
+  const answer = ['sandalwood', 'bergamot', 'rose', 'vanilla', 'musk'];
+  const spelled = ['Sandal Wood', 'bergamot.', 'rose,', '(vanilla)', 'MUS.'];
+  const repaired = L.sanitiseGuesses([spelled], answer);
+  assert.deepEqual(repaired.guesses, [answer]);
+  assert.equal(repaired.won, true);
+});

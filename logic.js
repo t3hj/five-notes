@@ -608,7 +608,12 @@ function sanitiseGuesses(value, answer) {
       if (typeof id !== 'string') return id;
       const spelled = id.normalize('NFKD').replace(/\p{M}/gu, '')
         .replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u180e\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060-\u206f\ufe00-\ufe0f\ufeff\ufff9-\ufffb\u{e0001}\u{e0020}-\u{e007f}\u{e0100}-\u{e01ef}]/gu, '')
-        .trim().toLowerCase();
+        .trim().toLowerCase()
+        // The natural two-word spelling ("sandal wood") and list
+        // punctuation ("bergamot.", "(vanilla)") are that note
+        // too: both read as unknown and reopened a finished day.
+        .replace(/^[\s\-_'".(),;:]+|[\s\-_'".(),;:]+$/g, '')
+        .replace(/[\s\-_]+/g, '');
       // The tiles print a three-letter code beside every name,
       // so a hand-written save can carry BER for bergamot: the
       // code is that note, not an unknown one.
