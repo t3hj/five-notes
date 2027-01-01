@@ -2,7 +2,7 @@
 
 /* Drydown offline support: cache the app shell, serve it stale-while-revalidate. */
 
-const CACHE = 'drydown-v77';
+const CACHE = 'drydown-v78';
 const SHELL = [
   '.',
   'index.html',
@@ -80,8 +80,12 @@ self.addEventListener('fetch', (event) => {
           // it is cached: any same-origin GET used to be stored
           // under its query-stripped path, so a variant or
           // unrelated page could overwrite a shell file and the
-          // cache grew without bound.
-          if (response.ok) {
+          // cache grew without bound. The query variant itself
+          // is the same overwrite: its answer was stored under
+          // the plain path, as was a redirect's landing page.
+          // Only a plain, unredirected shell answer is cached;
+          // the variant still serves the visit that asked.
+          if (response.ok && !response.redirected && !new URL(request.url).search) {
             const copy = response.clone();
             // Cache under the plain path: a shared link's tracking
             // query used to mint a fresh cache entry per visit.

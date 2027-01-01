@@ -1983,3 +1983,16 @@ test('a finished palette is not faded out', () => {
   assert.doesNotMatch(css, /\.note-btn:disabled\s*\{[^}]*opacity/);
   assert.doesNotMatch(css, /\.btn:disabled\s*\{[^}]*opacity/);
 });
+
+test('a query variant does not overwrite the cached shell', () => {
+  // The revalidation fetch carried the visit's query, and its
+  // answer was stored under the plain shell path: a variant
+  // the host answers differently (?preview=, a redirect to a
+  // login page) replaced the offline shell with itself. Only
+  // a plain, unredirected shell answer is cached; the variant
+  // still serves the visit that asked for it.
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.match(sw, /response\.ok && !response\.redirected && !new URL\(request\.url\)\.search/);
+});
