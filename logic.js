@@ -426,14 +426,18 @@ function shareText({ number, dateKey, answer, guesses, url } = {}) {
   // Percent-encoding is the same mark in a coat: %E2%80%8B in the
   // path decodes to a zero-width space, %00 to a NUL, and one in
   // the host is silently removed by the URL parser, changing the
-  // host the link actually points at. Decode before judging, and
-  // a malformed escape is not a link worth sharing either.
+  // host the link actually points at. The line and paragraph
+  // separators and the C1 controls are the same trick again:
+  // %E2%80%A8 and %C2%85 break lines in renderers that decode
+  // them, under a grid that promised one link on one line.
+  // Decode before judging, and a malformed escape is not a link
+  // worth sharing either.
   let decodedUrl = null;
   if (typeof url === 'string') {
     try { decodedUrl = decodeURIComponent(url); } catch { decodedUrl = null; }
   }
   if (typeof url === 'string' && decodedUrl !== null && /^https?:\/\/\S+$/.test(url)
-    && !/[\u0000-\u001f\u007f\u00ad\u034f\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufe00-\ufe0f\ufeff\ufff9-\ufffb\u{e0001}\u{e0020}-\u{e007f}\u{e0100}-\u{e01ef}]/u.test(decodedUrl)) {
+    && !/[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u180e\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060-\u206f\ufe00-\ufe0f\ufeff\ufff9-\ufffb\u{e0001}\u{e0020}-\u{e007f}\u{e0100}-\u{e01ef}]/u.test(decodedUrl)) {
     try {
       const parsed = new URL(url);
       // The query and fragment never ride along: a link opened

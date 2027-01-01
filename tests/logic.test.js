@@ -1390,3 +1390,18 @@ test('a stale tab overwrite does not survive a reload', () => {
   assert.match(storage, /const stalePrefix = next\.guesses\.length < state\.guesses\.length/);
   assert.match(storage, /if \(\(state\.finished && !next\.finished\) \|\| stalePrefix\) saveState\(\);/);
 });
+
+test('a line separator does not ride in a share link either', () => {
+  const answer = L.puzzleForDate('2026-12-31').answer;
+  const base = { dateKey: '2026-12-31', answer, guesses: [answer] };
+  for (const url of [
+    'https://example.com/drydown/%E2%80%A8',
+    'https://example.com/drydown/%E2%80%A9',
+    'https://example.com/drydown/%C2%85',
+    'https://example.com/drydown/%C2%9B',
+  ]) {
+    assert.ok(!L.shareText({ ...base, url }).includes('example.com'), url);
+  }
+  assert.ok(L.shareText({ ...base, url: 'https://example.com/drydown/' })
+    .endsWith('https://example.com/drydown/'));
+});
