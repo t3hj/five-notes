@@ -218,6 +218,7 @@ h1 {
 .note-btn--exact .note-btn-meta, .note-btn--present .note-btn-meta { color: rgba(255,255,255,0.75); }
 .note-btn--present { background: var(--present); border-color: var(--present-edge); color: #fff8e6; }
 .note-btn--absent { opacity: 0.42; }
+.note-btn--picked { outline: 2px solid currentColor; outline-offset: -2px; }
 .note-btn--absent .note-btn-name { text-decoration: line-through; text-decoration-thickness: 1px; }
 
 .controls { display: flex; gap: 8px; margin-top: 14px; }

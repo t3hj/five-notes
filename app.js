@@ -158,9 +158,15 @@
       const stateLabel = s === 'exact' ? ', right place in a previous guess'
         : s === 'present' ? ', in the profile, different place'
         : s === 'absent' ? ', not in the profile' : '';
-      return `<button type="button" class="note-btn${s ? ` note-btn--${s}` : ''}"
+      // A note already in the row being built was marked nowhere:
+      // the palette read the same before and after picking it, so
+      // a keyboard or screen-reader player could not tell what
+      // they had already chosen.
+      const picked = current.includes(note.id);
+      return `<button type="button" class="note-btn${s ? ` note-btn--${s}` : ''}${picked ? ' note-btn--picked' : ''}"
         data-note="${note.id}" ${state.finished ? 'disabled' : ''}
-        aria-label="Add ${note.name}${stateLabel}. Key ${KEYS[i]}">
+        aria-pressed="${picked}"
+        aria-label="Add ${note.name}${stateLabel}${picked ? ', already in this guess' : ''}. Key ${KEYS[i]}">
         <span class="note-btn-key" aria-hidden="true">${KEYS[i]}</span>
         ${s === 'exact' || s === 'present' ? `<span class="note-btn-mark" aria-hidden="true">${s === 'exact' ? '✓' : '◐'}</span>` : ''}
         <span class="note-btn-name">${note.name}</span>
@@ -234,6 +240,7 @@
     current.push(id);
     say('');
     renderBoard();
+    renderPalette();
     renderControls();
   }
 
@@ -242,6 +249,7 @@
     current.pop();
     say('');
     renderBoard();
+    renderPalette();
     renderControls();
   }
 
@@ -250,6 +258,7 @@
     current = [];
     say('');
     renderBoard();
+    renderPalette();
     renderControls();
   }
 
