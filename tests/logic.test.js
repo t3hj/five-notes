@@ -737,3 +737,16 @@ test('a junk save does not suppress the how to play dialog', () => {
   const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
   assert.match(app, /firstVisit: !usable \|\| !L\.isDateKey\(usable\.dateKey\)/);
 });
+
+test('a variation selector does not ride in a share link either', () => {
+  const answer = L.puzzleForDate('2026-12-31').answer;
+  const base = { dateKey: '2026-12-31', answer, guesses: [answer] };
+  for (const url of [
+    'https://example.com/game\ufe0f',
+    'https://example.com/game\u206a',
+    'https://example.com/game\u{e0100}',
+    'https://example.com/%EF%B8%8F',
+  ]) {
+    assert.ok(!L.shareText({ ...base, url }).includes('example.com'), url);
+  }
+});
