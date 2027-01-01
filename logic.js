@@ -784,6 +784,21 @@ function stateRegresses(current, next) {
   if (playedGrowth > 0 && current.finished
     && day(current, 'lastPlayedKey')
     && day(current, 'lastPlayedKey') === day(next, 'lastPlayedKey')) return true;
+  // The result and the record must agree: a loss arriving with a
+  // win, a longer streak or a filled bucket recorded a win inside
+  // a defeat, and a win in two filed under six rewrote the
+  // distribution the stats dialog prints.
+  if (!next.won && (count(next, 'wins') > count(current, 'wins')
+    || count(next, 'currentStreak') > count(current, 'currentStreak')
+    || count(next, 'maxStreak') > count(current, 'maxStreak')
+    || bucketGrowth > 0)) return true;
+  if (next.won && bucketGrowth > 0) {
+    for (let i = 0; i < MAX_GUESSES; i += 1) {
+      if (i !== next.guesses.length - 1 && bucket(next, i) !== bucket(current, i)) {
+        return true;
+      }
+    }
+  }
   // The dates move only when a game is recorded: the same rows
   // arriving with the last win moved a month ahead at the same
   // played count kept a streak alive on a win nobody played,

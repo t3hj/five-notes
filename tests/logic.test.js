@@ -699,7 +699,7 @@ test('a repeated guess in a save is not a finished loss', () => {
 test('a stale tab save does not un-finish the game', () => {
   const row = ['fig', 'rose', 'iris', 'coffee', 'amber'];
   const other = ['musk', 'cedar', 'vanilla', 'jasmine', 'leather'];
-  const finished = { guesses: [row, other], finished: true, stats: { played: 3, wins: 2 } };
+  const finished = { guesses: [row, other], finished: true, won: true, stats: { played: 3, wins: 2 } };
   assert.equal(L.stateRegresses(finished, { guesses: [row], finished: false, stats: { played: 2, wins: 1 } }), true);
   assert.equal(L.stateRegresses(finished, { guesses: [other, row], finished: true, stats: { played: 3, wins: 2 } }), true);
   assert.equal(L.stateRegresses(
@@ -870,7 +870,7 @@ test('one day cannot gain five wins in another tab', () => {
   // more win, a streak one longer, one bucket filled.
   const real = { guesses: [row], finished: true, won: true,
     stats: { ...stats, played: 6, wins: 4, currentStreak: 3, maxStreak: 3,
-      distribution: [0, 0, 4, 0, 0, 0], lastPlayedKey: '2026-12-31', lastWinKey: '2026-12-31' } };
+      distribution: [1, 0, 3, 0, 0, 0], lastPlayedKey: '2026-12-31', lastWinKey: '2026-12-31' } };
   assert.equal(L.stateRegresses(current, real), false);
 });
 
@@ -898,7 +898,7 @@ test('the last win cannot move without a game in another tab', () => {
   // The one real win today still lands, dates and all.
   const real = { guesses: [row], finished: true, won: true,
     stats: { ...stats, played: 6, wins: 4, currentStreak: 3, maxStreak: 3,
-      distribution: [0, 0, 4, 0, 0, 0],
+      distribution: [1, 0, 3, 0, 0, 0],
       lastPlayedKey: '2026-12-31', lastWinKey: '2026-12-31' } };
   assert.equal(L.stateRegresses(
     { guesses: [], finished: false, won: false, stats }, real), false);
@@ -935,4 +935,33 @@ test('played cannot grow without a finished game in another tab', () => {
   // and the last-played day moves with it.
   const uncounted = { guesses: [row], finished: true, won: true, stats };
   assert.equal(L.stateRegresses(uncounted, finished), false);
+});
+
+test('a loss cannot gain a win in another tab', () => {
+  const row = ['rose', 'fig', 'iris', 'musk', 'amber'];
+  const other = ['musk', 'cedar', 'vanilla', 'jasmine', 'leather'];
+  const stats = { played: 5, wins: 3, currentStreak: 2, maxStreak: 2,
+    distribution: [3, 0, 0, 0, 0, 0], lastPlayedKey: '2026-12-30', lastWinKey: '2026-12-30' };
+  const current = { guesses: [row], finished: false, won: false, stats };
+  const lossWin = { guesses: [row], finished: true, won: false,
+    stats: { ...stats, played: 6, wins: 4, currentStreak: 3, maxStreak: 3,
+      distribution: [4, 0, 0, 0, 0, 0],
+      lastPlayedKey: '2026-12-31', lastWinKey: '2026-12-31' } };
+  assert.equal(L.stateRegresses(current, lossWin), true);
+  const lossStreak = { guesses: [row], finished: true, won: false,
+    stats: { ...stats, played: 6, currentStreak: 3, lastPlayedKey: '2026-12-31' } };
+  assert.equal(L.stateRegresses(current, lossStreak), true);
+  // A win in two filed under six rewrites the distribution.
+  const wrongBucket = { guesses: [row, other], finished: true, won: true,
+    stats: { ...stats, played: 6, wins: 4, currentStreak: 3, maxStreak: 3,
+      distribution: [3, 0, 0, 0, 0, 1],
+      lastPlayedKey: '2026-12-31', lastWinKey: '2026-12-31' } };
+  assert.equal(L.stateRegresses(current, wrongBucket), true);
+  const rightBucket = { ...wrongBucket,
+    stats: { ...wrongBucket.stats, distribution: [3, 1, 0, 0, 0, 0] } };
+  assert.equal(L.stateRegresses(current, rightBucket), false);
+  // An honest loss still lands: played up, streak reset.
+  const loss = { guesses: [row], finished: true, won: false,
+    stats: { ...stats, played: 6, currentStreak: 0, lastPlayedKey: '2026-12-31' } };
+  assert.equal(L.stateRegresses(current, loss), false);
 });
