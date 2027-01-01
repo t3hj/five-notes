@@ -2308,3 +2308,29 @@ test('a json fallback does not install as the game either', async () => {
   assert.ok(store.has('logic.js'));
   assert.ok(store.has('index.html'));
 });
+
+test('a spendable code does not travel in the share link', () => {
+  // A security key segment was dropped, but the same value
+  // named an invite, referral, gift, promo, discount, coupon
+  // or reward code, a gift card, a voucher, or a collection,
+  // locker or pickup code rode along whole under the shared
+  // grid — spendable money, or the code that opens the
+  // locker, shared with anyone who sees the grid. A signing
+  // key is the credential beside the encryption key. A
+  // segment that merely contains the word still shares.
+  const answer = L.puzzleForDate('2026-01-01').answer;
+  const base = { dateKey: '2026-01-01', answer, guesses: [answer] };
+  for (const segment of ['invite-code', 'referral-code',
+    'gift-code', 'promo-code', 'discount-code', 'coupon-code',
+    'reward-code', 'gift-card', 'voucher', 'e-voucher',
+    'collection-code', 'locker-code', 'pickup-code',
+    'signing-key']) {
+    const shared = L.shareText({
+      ...base, url: `https://example.com/${segment}/abc123`,
+    });
+    assert.ok(!shared.includes('example.com'), segment);
+    assert.ok(!shared.includes('abc123'), segment);
+  }
+  assert.ok(L.shareText({ ...base, url: 'https://example.com/doorway' })
+    .endsWith('https://example.com/doorway'));
+});

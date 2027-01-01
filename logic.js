@@ -514,7 +514,18 @@ function shareText({ number, dateKey, answer, guesses, url } = {}) {
           'garagecode', 'keypadcode', 'combinationcode',
           'wificode', 'backupkey', 'hardwarekey', 'networkkey',
           'verificationpin', 'onetimepin', 'entrypin', 'doorpin',
-          'alarmpin', 'gatepin'].includes(folded)
+          'alarmpin', 'gatepin',
+          // A spendable code is money in the same segment: an
+          // invite, referral, gift, promo, discount, coupon
+          // or reward code, a gift card or voucher, or the
+          // collection, locker or pickup code that opens the
+          // locker rode along whole beside the credentials
+          // above, as did a signing key beside the encryption
+          // key.
+          'invitecode', 'referralcode', 'giftcode', 'promocode',
+          'discountcode', 'couponcode', 'rewardcode', 'giftcard',
+          'voucher', 'evoucher', 'collectioncode', 'lockercode',
+          'pickupcode', 'signingkey'].includes(folded)
           || ['token', 'secret', 'apikey', 'password', 'accesskey',
             'sessionid', 'secretkey', 'sessionkey']
             .some((suffix) => folded.endsWith(suffix));
