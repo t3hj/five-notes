@@ -750,3 +750,11 @@ test('a variation selector does not ride in a share link either', () => {
     assert.ok(!L.shareText({ ...base, url }).includes('example.com'), url);
   }
 });
+
+test('the service worker answers only inside its own scope', () => {
+  // On the shared origin, a wider-scoped worker intercepting a
+  // sibling app's navigation would serve the Drydown shell
+  // offline where that app should have been.
+  const sw = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.match(sw, /pathname\.startsWith\(scopePath\)/);
+});

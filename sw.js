@@ -40,6 +40,13 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  // Only this game's own path is ours to answer for: on the
+  // shared GitHub Pages origin a worker scoped wider than its
+  // folder (or moved to the root) would intercept a sibling
+  // app's pages, and its offline fallback would serve the
+  // Drydown shell where Sillage should have been.
+  const scopePath = new URL(self.registration.scope).pathname;
+  if (!new URL(request.url).pathname.startsWith(scopePath)) return;
   event.respondWith(
     caches.match(request, { ignoreSearch: true, cacheName: CACHE }).then((cached) => {
       const network = fetch(request)
@@ -48,7 +55,6 @@ self.addEventListener('fetch', (event) => {
           // be stored under its query-stripped path, so a variant
           // or unrelated page could overwrite a shell file and
           // the cache grew without bound.
-          const scopePath = new URL(self.registration.scope).pathname;
           const path = new URL(request.url).pathname.slice(scopePath.length);
           if (response.ok && SHELL.includes(path === '' ? '.' : path)) {
             const copy = response.clone();
