@@ -1,8 +1,8 @@
 'use strict';
 
-/* Drydown offline support: cache the app shell, serve it stale-while-revalidate. */
+/* Five Notes offline support: cache the app shell, serve it stale-while-revalidate. */
 
-const CACHE = 'drydown-v97';
+const CACHE = 'five-notes-v98';
 const SHELL = [
   '.',
   'index.html',
@@ -94,10 +94,10 @@ self.addEventListener('activate', (event) => {
       // Cache storage is shared by every app on this origin (on
       // GitHub Pages that is every project site): deleting every
       // other cache wiped a sibling app's offline copy, and the
-      // bare "drydown-" prefix is one another app can share.
+      // bare "five-notes-" prefix is one another app can share.
       // Only the versioned names this worker writes are its own.
       .then((keys) => Promise.all(keys
-        .filter((k) => /^drydown-v\d+$/.test(k) && k !== CACHE)
+        .filter((k) => /^five-notes-v\d+$/.test(k) && k !== CACHE)
         .map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
@@ -110,10 +110,10 @@ self.addEventListener('fetch', (event) => {
   // shared GitHub Pages origin a worker scoped wider than its
   // folder (or moved to the root) would intercept a sibling
   // app's pages, and its offline fallback would serve the
-  // Drydown shell where that app should have been. Scope alone
+  // Five Notes shell where that app should have been. Scope alone
   // does not settle it at the root, where every sibling sits
   // inside the scope: only the shell files themselves are
-  // Drydown's to answer for, and everything else is left to
+  // Five Notes's to answer for, and everything else is left to
   // the browser (and its own worker) untouched.
   const scopePath = new URL(self.registration.scope).pathname;
   if (!new URL(request.url).pathname.startsWith(scopePath)) return;
