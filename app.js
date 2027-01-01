@@ -547,7 +547,21 @@
   els.del.addEventListener('click', removeLast);
   els.clear.addEventListener('click', clearCurrent);
   els.share.addEventListener('click', shareResult);
-  $('howBtn').addEventListener('click', () => els.howDialog.showModal());
+  // The first-visit dialog opens itself, so there is no
+  // opener for the browser to restore focus to: closing it
+  // dropped keyboard focus to the page body. That close
+  // hands focus to the game's first move; a dialog the
+  // player opened themselves keeps the native restore.
+  let howAutoOpened = false;
+  $('howBtn').addEventListener('click', () => {
+    howAutoOpened = false;
+    els.howDialog.showModal();
+  });
+  els.howDialog.addEventListener('close', () => {
+    if (!howAutoOpened) return;
+    howAutoOpened = false;
+    (state.finished ? els.share : els.guess).focus({ preventScroll: true });
+  });
   // Stats can be opened from yesterday's result and left open
   // over midnight: rollover hides that result, so closing the
   // dialog would restore focus to a hidden button and drop it
@@ -662,6 +676,7 @@
   if (state.firstVisit && !seenHowThisSession()
     && typeof els.howDialog.showModal === 'function') {
     try { window.sessionStorage.setItem('drydown:seen-how', '1'); } catch { /* shown anyway */ }
+    howAutoOpened = true;
     els.howDialog.showModal();
   }
   window.setInterval(tick, 1000);

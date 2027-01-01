@@ -2025,3 +2025,17 @@ test('a repeated message is announced again', () => {
   assert.match(app, /requestAnimationFrame/);
   assert.match(app, /sayRun/);
 });
+
+test('the first-visit dialog hands focus to the game', () => {
+  // The how-to dialog opens itself on a first visit, so
+  // there is no opener for the browser to restore focus to:
+  // closing it dropped keyboard focus to the page body and
+  // the next Tab restarted from the top. A dialog the player
+  // opened themselves keeps the native restore.
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+  assert.match(app, /howAutoOpened/);
+  assert.match(app, /els\.howDialog\.addEventListener\('close'/);
+  assert.match(app, /state\.finished \? els\.share : els\.guess/);
+});
