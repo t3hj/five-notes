@@ -2504,4 +2504,10 @@ test('printing the game does not print cream on white', () => {
   // on white: buttons hide, dialog text goes dark.
   assert.match(css, /\.dialog \{ background: #fff; color: #14201a;/);
   assert.match(css, /\.message--warn \{ color: #8c3b2a; \}/);
+  // The how-to example tiles, legend swatches, key badges and
+  // stats counts were still cream/gold on dropped backgrounds.
+  assert.match(css, /\.example-tile--exact, \.swatch--exact \{ background: #dcefe2; color: #123d24; \}/);
+  assert.match(css, /\.example-tile--present, \.swatch--present \{ background: #f3e5c3; color: #4d3a08; \}/);
+  assert.match(css, /\.dist-row, \.dist-count \{ color: #14201a; \}/);
+  assert.match(css, /kbd \{ color: #14201a;/);
 });
