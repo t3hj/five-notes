@@ -629,11 +629,32 @@ function stateRegresses(current, next) {
   const sameRow = (a, b) => Array.isArray(a) && Array.isArray(b)
     && a.length === b.length && a.every((id, i) => id === b[i]);
   if (!current.guesses.every((row, i) => sameRow(row, next.guesses[i]))) return true;
-  const played = (state) => (state.stats && Number.isInteger(state.stats.played)
-    ? state.stats.played : 0);
-  const wins = (state) => (state.stats && Number.isInteger(state.stats.wins)
-    ? state.stats.wins : 0);
-  return played(next) < played(current) || wins(next) < wins(current);
+  const count = (state, key) => (state.stats && Number.isInteger(state.stats[key])
+    ? state.stats[key] : 0);
+  if (count(next, 'played') < count(current, 'played')
+    || count(next, 'wins') < count(current, 'wins')
+    || count(next, 'maxStreak') < count(current, 'maxStreak')) return true;
+  // A streak reset is progress when a loss was just recorded
+  // (played grew); at the same played count a shorter streak is
+  // a stale tab handing the record back.
+  if (count(next, 'played') === count(current, 'played')
+    && count(next, 'currentStreak') < count(current, 'currentStreak')) return true;
+  // Win buckets only ever fill: a bucket that emptied, or a last
+  // played/won day that moved backwards, is the same stale write
+  // wearing the same totals.
+  const bucket = (state, i) => (state.stats && Array.isArray(state.stats.distribution)
+    && Number.isInteger(state.stats.distribution[i]) ? state.stats.distribution[i] : 0);
+  for (let i = 0; i < MAX_GUESSES; i += 1) {
+    if (bucket(next, i) < bucket(current, i)) return true;
+  }
+  const day = (state, key) => (state.stats && isDateKey(state.stats[key])
+    ? state.stats[key] : null);
+  for (const key of ['lastPlayedKey', 'lastWinKey']) {
+    if (day(current, key) && (!day(next, key) || day(next, key) < day(current, key))) {
+      return true;
+    }
+  }
+  return false;
 }
 
 const api = {

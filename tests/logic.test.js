@@ -709,3 +709,24 @@ test('a stale tab save does not un-finish the game', () => {
   const app = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'app.js'), 'utf8');
   assert.match(app, /if \(L\.stateRegresses\(state, next\)\) return;/);
 });
+
+test('a stale tab save does not hand the streak back', () => {
+  const row = ['fig', 'rose', 'iris', 'coffee', 'amber'];
+  const stats = {
+    played: 10, wins: 5, currentStreak: 3, maxStreak: 5,
+    lastPlayedKey: '2026-12-31', lastWinKey: '2026-12-31',
+    distribution: [1, 1, 1, 1, 1, 0],
+  };
+  const current = { guesses: [row], finished: true, stats };
+  // Same totals, shorter streaks, wins moved to another bucket.
+  assert.equal(L.stateRegresses(current, {
+    guesses: [row], finished: true,
+    stats: { ...stats, currentStreak: 1, maxStreak: 1, distribution: [5, 0, 0, 0, 0, 0] },
+  }), true);
+  // A loss recorded in the other tab resets the streak honestly:
+  // played grew, so that adoption is progress, not regression.
+  assert.equal(L.stateRegresses(
+    { guesses: [row], finished: false, stats },
+    { guesses: [row], finished: true, stats: { ...stats, played: 11, currentStreak: 0 } },
+  ), false);
+});
