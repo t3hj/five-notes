@@ -838,3 +838,18 @@ test('a special-use or embedded address is not a share link', () => {
   assert.ok(L.shareText({ ...base, url: 'https://[2606:4700:4700::1111]/game' })
     .includes('2606:4700'));
 });
+
+test('a malformed host name is not a share link', () => {
+  const answer = L.puzzleForDate('2026-12-31').answer;
+  const base = { dateKey: '2026-12-31', answer, guesses: [answer] };
+  for (const url of [
+    'https://foo..com/game', 'https://.foo.com/game',
+    'https://-foo.com/game', 'https://foo-.com/game',
+    'https://foo_bar.com/game', 'https://foo.com-/game',
+    'https://foo.123/game', 'https://foo.x/game',
+  ]) {
+    assert.ok(!L.shareText({ ...base, url }).includes('http'), url);
+  }
+  assert.ok(L.shareText({ ...base, url: 'https://t3hj.github.io/drydown/' })
+    .includes('https://t3hj.github.io/drydown/'));
+});

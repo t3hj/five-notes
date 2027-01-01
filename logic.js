@@ -351,7 +351,14 @@ function isPublicShareHost(hostname) {
       || (value[0] & 0xfff0) === 0x3ff0
       || value[0] === 0x5f00);
   }
-  return host.includes('.');
+  // Each label must be a label: "foo..com", "-foo.com" and
+  // "foo_bar.com" are well-formed enough for the URL parser and
+  // shared as links no recipient could open, as did a numeric
+  // or one-letter ending no public suffix has.
+  const labels = host.split('.');
+  return labels.length > 1 && host.length <= 253
+    && /^[a-z]{2,}$/.test(labels[labels.length - 1])
+    && labels.every((label) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label));
 }
 
 function shareText({ number, dateKey, answer, guesses, url } = {}) {
