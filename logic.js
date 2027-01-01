@@ -477,9 +477,11 @@ function shareText({ number, dateKey, answer, guesses, url } = {}) {
           'privatekey', 'session', 'sessionid', 'auth', 'bearer',
           'otp', 'jwt', 'subscriptionkey', 'passcode', 'pin',
           'nonce', 'sid', 'xsrf', 'csrf', 'authcode', 'accesscode',
-          'secretkey', 'reset'].includes(folded)
+          'secretkey', 'reset', 'pwd', 'securitycode',
+          'verificationcode', 'logincode'].includes(folded)
           || ['token', 'secret', 'apikey', 'password', 'accesskey',
-            'sessionid', 'secretkey'].some((suffix) => folded.endsWith(suffix));
+            'sessionid', 'secretkey', 'sessionkey']
+            .some((suffix) => folded.endsWith(suffix));
       };
       // An encoded slash is a slash wearing a coat:
       // "%2Ftoken%2F…" decoded to one segment no credential
@@ -497,8 +499,10 @@ function shareText({ number, dateKey, answer, guesses, url } = {}) {
         // A colon gluing the name to its value ("token:…") is
         // the equals sign again, and so is a hyphen before a
         // value carrying a digit ("token-abc123"); a plain
-        // hyphenated word ("token-ring") still shares.
-        const glued = /^([A-Za-z][A-Za-z0-9_-]*)([:-])(.+)$/.exec(head);
+        // hyphenated word ("token-ring") still shares. An
+        // underscore, dot or tilde glues it the same way
+        // ("token_abc123") and shared whole beside them.
+        const glued = /^([A-Za-z][A-Za-z0-9_-]*)([:\-._~])(.+)$/.exec(head);
         if (glued && credentialName(glued[1])
           && (glued[2] === ':' || /\d/.test(glued[3]))) return true;
         return credentialName(head) && i < segments.length - 1;

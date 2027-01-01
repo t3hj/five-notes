@@ -1944,3 +1944,29 @@ test('a half-failed shell install does not replace the working copy', () => {
   assert.match(sw, /CORE/);
   assert.match(sw, /throw new Error\('core shell incomplete'\)/);
 });
+
+test('an underscore does not hide a share credential', () => {
+  // A colon or hyphen gluing the name to its value dropped
+  // the link, but the same segment glued with an underscore,
+  // dot or tilde ("token_abc123") shared whole under the
+  // grid, as did a pwd, session key or security code segment.
+  // A plain hyphenated word still shares.
+  const answer = L.puzzleForDate('2026-12-31').answer;
+  const share = (url) => L.shareText({
+    dateKey: '2026-12-31', answer, guesses: [answer], url,
+  });
+  for (const url of [
+    'https://example.org/token_abc123/game',
+    'https://example.org/token.abc123/game',
+    'https://example.org/token~abc123/game',
+    'https://example.org/pwd/abc123/game',
+    'https://example.org/session_key/abc123/game',
+    'https://example.org/security_code/123456/game',
+    'https://example.org/game;pwd=abc123',
+  ]) {
+    assert.ok(!share(url).includes('example.org'), url);
+    assert.ok(!share(url).includes('abc123'), url);
+  }
+  assert.ok(share('https://example.org/token-ring/game').includes('token-ring'));
+  assert.ok(share('https://example.org/secretary/game').includes('secretary'));
+});
