@@ -1040,3 +1040,18 @@ test('repairing stats settles in one pass', () => {
   const once = L.sanitiseStats(tampered);
   assert.deepEqual(L.sanitiseStats(once), once);
 });
+
+test('readme counts the tests and cache that exist', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const readme = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  const cache = /const CACHE = '(drydown-v\d+)'/.exec(sw)[1];
+  // The readme said drydown-v29 while sw.js shipped v32, and
+  // counted 75 tests after the 76th landed: the launch checklist
+  // told the owner to bump a cache name that was already gone.
+  assert.ok(readme.includes(`currently \`${cache}\``), cache);
+  const own = fs.readFileSync(__filename, 'utf8');
+  const count = (own.match(/^test\(/gm) || []).length;
+  assert.ok(readme.includes(`${count} Node tests`), `${count} tests`);
+});
