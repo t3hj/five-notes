@@ -1799,3 +1799,17 @@ test('punctuation around a note name is still that note', () => {
   assert.deepEqual(L.sanitiseGuesses(
     [['bergamot2', 'vanilla', 'sandalwood', 'jasmine', 'leather']], answer).guesses, []);
 });
+
+test('an offset written as hours alone is still that date', () => {
+  // An ISO stamp may carry its offset as hours alone ("+01",
+  // "-05"): that spelling dropped as no date, and the
+  // last-played day vanished with it, while "+01:00" and
+  // "+0100" beside it counted. An hour-only offset past the
+  // last real one is still no date.
+  assert.equal(L.dateKeyOf('2026-06-01T12:00:00+01'), '2026-06-01');
+  assert.equal(L.dateKeyOf('2026-06-01T12:00:00-05'), '2026-06-01');
+  assert.equal(L.dateKeyOf('2026-06-01T12:00:00+14'), '2026-06-01');
+  assert.equal(L.dateKeyOf('2026-06-01T12:00:00-12'), '2026-06-01');
+  assert.equal(L.dateKeyOf('2026-06-01T12:00:00+15'), null);
+  assert.equal(L.dateKeyOf('2026-06-01T12:00:00-13'), null);
+});

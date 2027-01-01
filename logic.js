@@ -706,20 +706,23 @@ function dateKeyOf(key) {
   const text = foldDigits(key.normalize('NFKC')
     .replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u180e\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060-\u206f\ufe00-\ufe0f\ufeff\ufff9-\ufffb\u{e0001}\u{e0020}-\u{e007f}\u{e0100}-\u{e01ef}]/gu, '')
     .trim());
-  const match = /^(\d{4})[-\/.\u2013\u2014](\d{1,2})[-\/.\u2013\u2014](\d{1,2})(?:[Tt ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:[Zz]|([+-])(\d{2}):?(\d{2}))?)?$/.exec(text)
+  const match = /^(\d{4})[-\/.\u2013\u2014](\d{1,2})[-\/.\u2013\u2014](\d{1,2})(?:[Tt ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:[Zz]|([+-])(\d{2})(?::?(\d{2}))?)?)?$/.exec(text)
     || /^(\d{4})(\d{2})(\d{2})$/.exec(text);
   if (!match) return null;
   if (match[4] !== undefined
     && (Number(match[4]) > 23 || Number(match[5]) > 59
       || (match[6] !== undefined && Number(match[6]) > 59))) return null;
+  // The offset may be hours alone ("+01"), the ISO spelling
+  // beside "+01:00" and "+0100": it dropped as no date and
+  // the last-played day vanished with it.
   // The offset is judged like the time: "+99:99" is a stamp
   // that never existed, and it stood as the last-played day.
   // Real offsets run from -12:00 to +14:00, sign included:
   // judging the hours alone let -13:00 and -14:00 through.
   if (match[7] !== undefined) {
     const limit = match[7] === '-' ? 12 : 14;
-    if (Number(match[8]) > limit || Number(match[9]) > 59
-      || (Number(match[8]) === limit && Number(match[9]) !== 0)) return null;
+    if (Number(match[8]) > limit || Number(match[9] || 0) > 59
+      || (Number(match[8]) === limit && Number(match[9] || 0) !== 0)) return null;
   }
   const padded = `${match[1]}-${match[2].padStart(2, '0')}-${match[3].padStart(2, '0')}`;
   return isDateKey(padded) ? padded : null;
