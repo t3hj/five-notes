@@ -418,4 +418,17 @@ kbd {
   .tile--present, .note-btn--present { background: #f3e5c3; color: #4d3a08; }
   .note-btn--exact .note-btn-meta, .note-btn--present .note-btn-meta { color: #3f4a3a; }
   .btn--primary { background: #fff; color: #14201a; }
+  /* The how-to example, legend swatches, key badges and stats
+     were still cream/gold on dropped backgrounds: the example
+     tiles and swatches printed at about 1:1, the distribution
+     counts and keyboard keys at about 1.2:1. */
+  .example-tile--exact, .swatch--exact { background: #dcefe2; color: #123d24; }
+  .example-tile--present, .swatch--present { background: #f3e5c3; color: #4d3a08; }
+  .example-tile--absent, .swatch--absent { background: #fff; color: #3f4a3a; }
+  .example-tile, .swatch { border: 1px solid #9aa58f; }
+  .dialog h3, .example-label { color: #6b5312; }
+  kbd { color: #14201a; border-color: #9aa58f; }
+  .stat-label, .stats-note { color: #3f4a3a; }
+  .dist-row, .dist-count { color: #14201a; }
+  .note-btn--exact .note-btn-key, .note-btn--present .note-btn-key { color: #3f4a3a; }
 }
