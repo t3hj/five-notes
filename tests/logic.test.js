@@ -1142,3 +1142,41 @@ test('an unknown breakdown does not veto an honest save from another tab', () =>
     stats: { ...stats, distribution: [0, 0, 3, 0, 0, 0] } };
   assert.equal(L.stateRegresses(known, current), true);
 });
+
+test('a recorded game accounts for itself exactly in another tab', () => {
+  // Played growing by one is one recorded game, and its result
+  // has exactly one honest accounting: a win continuing
+  // yesterday's streak arrived claiming streak 1, 3 or 5 beside
+  // the 6 it earned, a win after a gap claimed the streak the
+  // gap had broken, a win filed in no bucket, a best streak
+  // growing past the streak that set it, and a loss that only
+  // partly reset the streak all printed as records.
+  const row = ['rose', 'fig', 'iris', 'musk', 'amber'];
+  const stats = { played: 20, wins: 15, currentStreak: 5, maxStreak: 10,
+    distribution: [0, 0, 15, 0, 0, 0],
+    lastPlayedKey: '2026-12-31', lastWinKey: '2026-12-31' };
+  const current = { guesses: [], finished: false, won: false, stats };
+  const win = (over) => ({ guesses: [row], finished: true, won: true,
+    stats: { ...stats, played: 21, wins: 16, currentStreak: 6,
+      distribution: [1, 0, 15, 0, 0, 0],
+      lastPlayedKey: '2027-01-01', lastWinKey: '2027-01-01', ...over } });
+  assert.equal(L.stateRegresses(current, win({})), false);
+  for (const currentStreak of [1, 3, 5]) {
+    assert.equal(L.stateRegresses(current, win({ currentStreak })), true, `streak ${currentStreak}`);
+  }
+  assert.equal(L.stateRegresses(current, win({ wins: 15 })), true);
+  assert.equal(L.stateRegresses(current, win({ distribution: [0, 0, 15, 0, 0, 0] })), true);
+  assert.equal(L.stateRegresses(current, win({ maxStreak: 11 })), true);
+  assert.equal(L.stateRegresses(current, win({ lastWinKey: '2026-12-31' })), true);
+  // A gap breaks the streak: the honest win after one claims 1.
+  const gapped = { guesses: [], finished: false, won: false,
+    stats: { ...stats, lastPlayedKey: '2026-12-29', lastWinKey: '2026-12-29' } };
+  assert.equal(L.stateRegresses(gapped, win({ currentStreak: 1 })), false);
+  assert.equal(L.stateRegresses(gapped, win({})), true);
+  // A loss resets the streak to nothing, not part-way.
+  const loss = { guesses: [row], finished: true, won: false,
+    stats: { ...stats, played: 21, currentStreak: 0, lastPlayedKey: '2027-01-01' } };
+  assert.equal(L.stateRegresses(current, loss), false);
+  assert.equal(L.stateRegresses(current,
+    { ...loss, stats: { ...loss.stats, currentStreak: 3 } }), true);
+});

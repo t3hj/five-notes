@@ -865,6 +865,31 @@ function stateRegresses(current, next) {
       || day(next, 'lastWinKey') !== day(current, 'lastWinKey'))) return true;
   if (count(next, 'wins') === count(current, 'wins')
     && day(next, 'lastWinKey') !== day(current, 'lastWinKey')) return true;
+  // One recorded game accounts for itself exactly: a win
+  // continuing yesterday's streak arrived claiming streak 1, 3
+  // or 5 beside the 6 it earned, a win after a gap claimed the
+  // streak the gap had broken, a win grew played without
+  // growing wins or filling its bucket, a best streak grew past
+  // the streak that set it, and a loss only partly reset the
+  // streak. Each printed a record no tab playing today wrote.
+  // Dateless legacy stats keep the looser checks above: with no
+  // last win on record there is no streak to continue.
+  if (playedGrowth === 1 && next.won) {
+    if (count(next, 'wins') - count(current, 'wins') !== 1) return true;
+    if (bucketsKnown && bucketGrowth !== 1) return true;
+    if (day(current, 'lastWinKey')) {
+      const continued = day(next, 'lastWinKey')
+        && diffDays(day(current, 'lastWinKey'), day(next, 'lastWinKey')) === 1;
+      const expectedStreak = continued ? count(current, 'currentStreak') + 1 : 1;
+      if (count(next, 'currentStreak') !== expectedStreak
+        || count(next, 'maxStreak') !== Math.max(count(current, 'maxStreak'), expectedStreak)
+        || !day(next, 'lastWinKey')
+        || day(next, 'lastWinKey') !== day(next, 'lastPlayedKey')) return true;
+    }
+  }
+  if (playedGrowth === 1 && !next.won && count(next, 'currentStreak') !== 0) {
+    return true;
+  }
   return false;
 }
 
