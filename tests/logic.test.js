@@ -2511,3 +2511,16 @@ test('printing the game does not print cream on white', () => {
   assert.match(css, /\.dist-row, \.dist-count \{ color: #14201a; \}/);
   assert.match(css, /kbd \{ color: #14201a;/);
 });
+
+test('forced colours keep exact, present and absent apart', () => {
+  const css = require('node:fs').readFileSync(
+    require('node:path').join(__dirname, '..', 'styles.css'), 'utf8');
+  // No forced-colours block existed: High Contrast dropped every
+  // fill, so exact and present tiles read the same and the
+  // distribution bars vanished entirely.
+  const forced = css.slice(css.indexOf('@media (forced-colors: active)'));
+  assert.match(forced, /\.tile--exact, \.note-btn--exact, \.example-tile--exact, \.swatch--exact \{\s*background: Highlight; color: HighlightText;/);
+  assert.match(forced, /\.tile--present, \.note-btn--present, \.example-tile--present, \.swatch--present \{\s*border: 2px dashed Highlight;/);
+  assert.match(forced, /\.dist-bar \{ background: Highlight; \}/);
+  assert.match(forced, /\.btn--primary \{ background: Highlight; color: HighlightText;/);
+});

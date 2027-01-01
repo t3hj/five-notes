@@ -432,3 +432,27 @@ kbd {
   .dist-row, .dist-count { color: #14201a; }
   .note-btn--exact .note-btn-key, .note-btn--present .note-btn-key { color: #3f4a3a; }
 }
+
+@media (forced-colors: active) {
+  /* Forced colours drop every fill, so exact/present/absent all
+     read as the same tile and the distribution bars vanished.
+     Exact fills with Highlight, present outlines in it, absent
+     stays plain; the marks still carry the meaning too. */
+  .tile--exact, .note-btn--exact, .example-tile--exact, .swatch--exact {
+    background: Highlight; color: HighlightText; border-color: Highlight;
+  }
+  .tile--present, .note-btn--present, .example-tile--present, .swatch--present {
+    border: 2px dashed Highlight;
+  }
+  .tile--absent, .note-btn--absent, .example-tile--absent, .swatch--absent {
+    border-color: CanvasText;
+  }
+  .note-btn--exact .note-btn-meta, .note-btn--exact .note-btn-key { color: HighlightText; }
+  .note-btn--picked { outline-color: Highlight; }
+  .btn--primary { background: Highlight; color: HighlightText; border-color: Highlight; }
+  .dist-bar { background: Highlight; }
+  .dist-bar--today { outline: 2px solid CanvasText; outline-offset: -2px; }
+  .tile-dot, .note-btn-dot, .chip-dot { border: 1px solid CanvasText; }
+  button:focus-visible, .dialog-close:focus-visible,
+  .share-fallback:focus-visible, .result h2:focus-visible { outline-color: Highlight; }
+}

@@ -105,7 +105,7 @@ When shipping an update, bump the cache name in `sw.js` (currently `five-notes-v
 | `app.js` | Board, palette, keyboard, dialogs, localStorage state, countdown. |
 | `index.html` / `styles.css` | Page structure and the dark green/gold design. |
 | `sw.js` / `manifest.webmanifest` / `icons/` | Offline play and home-screen install. |
-| `tests/logic.test.js` | 148 Node tests covering the rules that must never drift. |
+| `tests/logic.test.js` | 149 Node tests covering the rules that must never drift. |
 
 The daily answer is a seeded shuffle of the twelve notes keyed by the
 London date (`five-notes:YYYY-MM-DD`), so it is identical everywhere and
