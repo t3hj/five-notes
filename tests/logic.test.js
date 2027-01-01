@@ -2133,3 +2133,20 @@ test('the result title shows where focus landed', () => {
   assert.doesNotMatch(css, /\.result h2:focus\s*\{\s*outline:\s*none/);
   assert.match(css, /\.result h2:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--gold-bright\)/);
 });
+
+test('a redirected shell file does not install as the game', () => {
+  // The fetch handler refuses to cache a redirect's landing
+  // page, but install cached the shell with cache.add, which
+  // follows redirects: a host answering index.html with a
+  // redirect to a login page installed that page as the
+  // offline game, and the core check saw a response and
+  // passed. Install fetches each file and caches only a
+  // plain, unredirected answer, as revalidation already does.
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  const install = sw.slice(sw.indexOf("addEventListener('install'"), sw.indexOf("addEventListener('activate'"));
+  assert.doesNotMatch(install, /cache\.add\(/);
+  assert.match(install, /response\.ok && !response\.redirected/);
+  assert.match(install, /cache\.put\(path, response\)/);
+});

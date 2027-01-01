@@ -2,7 +2,7 @@
 
 /* Drydown offline support: cache the app shell, serve it stale-while-revalidate. */
 
-const CACHE = 'drydown-v85';
+const CACHE = 'drydown-v86';
 const SHELL = [
   '.',
   'index.html',
@@ -31,7 +31,18 @@ self.addEventListener('install', (event) => {
       // cache and leave the incomplete shell as the offline
       // game. The core lands whole or the old copy stands.
       .then(async (cache) => {
-        await Promise.allSettled(SHELL.map((path) => cache.add(path)));
+        // Fetched and judged, not cache.add: that follows
+        // redirects, so a host answering a shell file with a
+        // redirect to a login page installed that page as
+        // the offline game and the core check below saw a
+        // response and passed. Only a plain, unredirected
+        // answer is cached, as in revalidation.
+        await Promise.allSettled(SHELL.map(async (path) => {
+          const response = await fetch(path);
+          if (response.ok && !response.redirected) {
+            await cache.put(path, response);
+          }
+        }));
         const landed = await Promise.all(CORE.map((path) => cache.match(path)));
         if (landed.some((response) => !response)) {
           throw new Error('core shell incomplete');
