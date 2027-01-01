@@ -1,4 +1,4 @@
-# Drydown
+# Five Notes
 
 The daily scent puzzle. Every day there is one hidden fragrance profile —
 **five notes, in order** — and you have **six guesses** to find them.
@@ -13,7 +13,7 @@ order. A new profile arrives at **London midnight**, and the share grid never
 spoils the notes:
 
 ```
-Drydown No. 365 — 31 Dec 2026
+Five Notes No. 365 — 31 Dec 2026
 4/6
 🟨⬛🟩⬛🟨
 ⬛🟨🟩🟨⬛
@@ -28,8 +28,8 @@ Drydown No. 365 — 31 Dec 2026
 - **Fragrance-native** — built for the Sillage audience, but anyone can play:
   it is a code-breaking game first, no perfume knowledge needed.
 - **Original** — its own name, look and mechanics (note sequences, not
-  five-letter words). "Drydown" is the everyday fragrance term for how a
-  scent settles on skin.
+  five-letter words). The name says the game plainly: five notes,
+  in order, every day.
 - **£0 to run** — static files only. No backend, no database, no accounts,
   no analytics, no ads. Stats and streaks live in the player's browser.
 
@@ -57,26 +57,26 @@ works, except offline install and clipboard need a real web address.
 
 ## Publish for £0 (GitHub Pages)
 
-Approved to publish 1 January 2027, subject to the name decision below and
-one full phone play-through. Standalone is the default home: its own repo
+Approved to publish 1 January 2027 under the name Five Notes, subject to
+one full phone play-through after Pages is live. Standalone is the default home: its own repo
 and link, not a Sillage sub-page. Linking from Sillage later is just a
 link in each direction — no code coupling is needed.
 
 1. Run `npm test` — all tests must pass before anything is pushed.
-2. On GitHub, create a **public** repo named exactly `drydown` under
+2. On GitHub, create a **public** repo named exactly `five-notes` under
    `t3hj`, and leave it completely empty: no README, no .gitignore, no
    licence. An initial commit there would clash with this history.
 3. Push this folder's existing `main` history to it, bit by bit — never a
    snapshot/squash upload:
-   `git remote add origin https://github.com/t3hj/drydown.git && git push -u origin main`
+   `git remote add origin https://github.com/t3hj/five-notes.git && git push -u origin main`
    (From the 1 Jan 2027 push pack instead: apply every patch in
-   `drydown/patches/` in filename order with `git am --keep-cr` onto an
+   `five-notes/patches/` in filename order with `git am --keep-cr` onto an
    empty repo, run `npm test`, then push `main`.)
 4. In the repo: **Settings → Pages → Build and deployment → Deploy from a
    branch**, branch `main`, folder `/ (root)`. Save. The game files sit at
    the repo root, so no `docs/` folder is involved.
 5. Wait for the Pages build, then verify the live game at
-   `https://t3hj.github.io/drydown/` — play a guess, check the share grid,
+   `https://t3hj.github.io/five-notes/` — play a guess, check the share grid,
    and confirm the link preview shows the icon. `og:url`, `og:image` and
    `twitter:image` in `index.html` already point at that absolute address;
    if the repo name ever changes, update all three to match.
@@ -87,12 +87,12 @@ link in each direction — no code coupling is needed.
 
 Netlify or Vercel free tiers work just as well — drag the folder in, done.
 
-When shipping an update, bump the cache name in `sw.js` (currently `drydown-v97`) so installed copies pick up the new files.
+When shipping an update, bump the cache name in `sw.js` (currently `five-notes-v98`) so installed copies pick up the new files.
 
 ## Before launch checklist
 
-- [x] Name check done 1 January 2027 (see below) — rename-or-keep call
-      still to make before the repo is created.
+- [x] Name check done 1 January 2027 and rename to Five Notes approved
+      the same day, before the repo is created.
 - [ ] Play one full game on a phone (install prompt, share sheet, clipboard).
 - [x] Home decided: standalone link first; link from Sillage profiles later.
 - [ ] First posts: share your own grid, invite followers to beat it.
@@ -108,7 +108,7 @@ When shipping an update, bump the cache name in `sw.js` (currently `drydown-v97`
 | `tests/logic.test.js` | 146 Node tests covering the rules that must never drift. |
 
 The daily answer is a seeded shuffle of the twelve notes keyed by the
-London date (`drydown:YYYY-MM-DD`), so it is identical everywhere and
+London date (`five-notes:YYYY-MM-DD`), so it is identical everywhere and
 cannot be changed after the fact. Puzzle No. 1 is 1 January 2026.
 
 ## Ideas for later (still £0)
@@ -124,22 +124,12 @@ A practical web/app-store check, not legal advice, and not a search of the
 UK trade mark register itself (that register search is a manual step at
 gov.uk/search-for-trademark if this ever becomes commercial).
 
-No existing game called Drydown turned up. But the name is already crowded
-in exactly this space: **Drydown: Scent Tracker** is a live, paid iOS
-fragrance-collection app (drydown.app), and other fragrance apps called
-Drydown (a journaling app at drydown.social, a perfume-discovery app) are
-in the works. "Drydown" is also the ordinary fragrance term, so it is hard
-to own in search or an app store either way.
-
-Recommendation: rename before publishing, while there are no players to
-confuse — or keep it only as "Drydown — the daily scent puzzle" and accept
-sharing the name with fragrance apps aimed at the same audience. Checked
-alternatives with no exact game found on 1 January 2027: **Five Notes**
-(describes the game exactly), **Base Notes**, **Note Order**, **Sillage
-Daily** (ties to the existing audience, but risks cannibalising the app's
-name). Any rename means updating the title, share text, manifest, icons'
-alt text, `og:`/`twitter:` URLs and the repo name together, then
-re-running the tests.
+The working title turned out to be crowded in exactly this space: live
+and in-development fragrance apps already used it, and it is also an
+ordinary fragrance term, so it would have been hard to own in search or
+an app store. Renamed to **Five Notes** before publishing, while there
+were no players to confuse: it describes the game exactly, and no exact
+game of that name turned up in the check.
 
 ## Difficulty, measured
 
@@ -153,7 +143,5 @@ seeded days there are no back-to-back repeat answers.
 
 ## Decisions for Tehj
 
-1. Keep the name Drydown knowing the fragrance-app overlap above, or
-   rename (Five Notes is the cleanest checked alternative) before the
-   public repo is created?
-2. Phone play-through on the live Pages address once published.
+1. Phone play-through on the live Pages address once published, before
+   any post or promotion.
