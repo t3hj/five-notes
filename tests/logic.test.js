@@ -2499,5 +2499,9 @@ test('printing the game does not print cream on white', () => {
   // result printed blank.
   assert.match(css, /@media print \{/);
   assert.match(css, /body \{ background: #fff; color: #14201a; \}/);
-  assert.match(css, /\.glow, \.controls, \.icon-btn, \.share-fallback \{ display: none; \}/);
+  assert.match(css, /\.glow, \.controls, \.icon-btn, \.share-fallback, \.result-actions,/);
+  // The ghost Stats button and an open dialog were still cream
+  // on white: buttons hide, dialog text goes dark.
+  assert.match(css, /\.dialog \{ background: #fff; color: #14201a;/);
+  assert.match(css, /\.message--warn \{ color: #8c3b2a; \}/);
 });
