@@ -1,1 +1,1 @@
-{"description":"Drydown - a daily fragrance-notes guessing game. Static PWA, no build step.","name":"drydown","private":true,"scripts":{"serve":"python3 -m http.server 4173","test":"node --test tests/logic.test.js"},"version":"1.0.0"}
+{"description":"Five Notes - a daily fragrance-notes guessing game. Static PWA, no build step.","name":"five-notes","private":true,"scripts":{"serve":"python3 -m http.server 4173","test":"node --test tests/logic.test.js"},"version":"1.0.0"}
