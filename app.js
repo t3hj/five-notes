@@ -68,7 +68,10 @@
       finished: false,
       won: false,
       stats,
-      firstVisit: !usable,
+      // A save with no real date in it is not a returning player:
+      // junk in storage suppressed the how-to-play dialog for
+      // someone who had never seen the game.
+      firstVisit: !usable || !L.isDateKey(usable.dateKey),
     };
   }
 

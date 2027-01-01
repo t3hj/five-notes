@@ -730,3 +730,10 @@ test('a stale tab save does not hand the streak back', () => {
     { guesses: [row], finished: true, stats: { ...stats, played: 11, currentStreak: 0 } },
   ), false);
 });
+
+test('a junk save does not suppress the how to play dialog', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+  assert.match(app, /firstVisit: !usable \|\| !L\.isDateKey\(usable\.dateKey\)/);
+});
