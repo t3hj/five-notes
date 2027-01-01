@@ -1696,3 +1696,17 @@ test('building a guess is announced, not silent', () => {
   assert.match(app, /removed — \$\{current\.length\} of/);
   assert.match(app, /say\('Guess cleared\.'\)/);
 });
+
+test('a guess written in tile codes is still that guess', () => {
+  // The tiles print BER/ROS/... beside the names, so a
+  // hand-written save can carry the codes: they read as unknown
+  // notes and the finished game repaired to no guesses.
+  const { answer } = L.puzzleForDate('2026-06-01');
+  const coded = answer.map((id) => L.NOTE_BY_ID[id].code);
+  const repaired = L.sanitiseGuesses([coded], answer);
+  assert.deepEqual(repaired.guesses, [answer]);
+  assert.equal(repaired.won, true);
+  const lower = L.sanitiseGuesses([coded.map((c) => c.toLowerCase())], answer);
+  assert.deepEqual(lower.guesses, [answer]);
+});
+
