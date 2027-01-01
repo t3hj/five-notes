@@ -36,6 +36,7 @@
     statsDialog: $('statsDialog'),
     statGrid: $('statGrid'),
     distribution: $('distribution'),
+    statsEmpty: $('statsEmpty'),
   };
 
   /* ---------- state ---------- */
@@ -423,6 +424,7 @@
         <div class="stat-label">${label}</div>
       </div>`).join('');
 
+    els.statsEmpty.hidden = s.played > 0;
     const max = Math.max(1, ...s.distribution);
     els.distribution.innerHTML = s.distribution.map((count, i) => {
       const isToday = state.finished && state.won && state.guesses.length === i + 1;

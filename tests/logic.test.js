@@ -1004,3 +1004,14 @@ test('palette marks and the share box keep their styles', () => {
   assert.match(css, /^\.note-btn-mark \{/m);
   assert.match(css, /^\.share-fallback \{/m);
 });
+
+test('empty stats say so instead of showing a wall of zeroes', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const page = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+  // A first-time player opening stats met 0 played, 0% and six
+  // empty bars with nothing saying the game had not started yet.
+  assert.match(page, /id="statsEmpty"[^>]*>No finished games yet/);
+  assert.match(app, /statsEmpty\.hidden = s\.played > 0/);
+});
