@@ -87,7 +87,7 @@ link in each direction — no code coupling is needed.
 
 Netlify or Vercel free tiers work just as well — drag the folder in, done.
 
-When shipping an update, bump the cache name in `sw.js` (currently `five-notes-v99`) so installed copies pick up the new files.
+When shipping an update, bump the cache name in `sw.js` (currently `five-notes-v100`) so installed copies pick up the new files.
 
 ## Before launch checklist
 

@@ -2,7 +2,7 @@
 
 /* Five Notes offline support: cache the app shell, serve it stale-while-revalidate. */
 
-const CACHE = 'five-notes-v99';
+const CACHE = 'five-notes-v100';
 const SHELL = [
   '.',
   'index.html',
