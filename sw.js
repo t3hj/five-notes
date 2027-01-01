@@ -2,7 +2,7 @@
 
 /* Drydown offline support: cache the app shell, serve it stale-while-revalidate. */
 
-const CACHE = 'drydown-v15';
+const CACHE = 'drydown-v16';
 const SHELL = [
   '.',
   'index.html',
@@ -57,7 +57,10 @@ self.addEventListener('fetch', (event) => {
             const key = new URL(request.url);
             key.search = '';
             key.hash = '';
-            caches.open(CACHE).then((cache) => cache.put(key.toString(), copy));
+            // A full cache must not fail a fetch that succeeded.
+            return caches.open(CACHE)
+              .then((cache) => cache.put(key.toString(), copy))
+              .then(() => response, () => response);
           }
           return response;
         })
@@ -71,6 +74,11 @@ self.addEventListener('fetch', (event) => {
           }
           throw new Error('offline and not cached');
         });
+      // The revalidation must outlive the fetch event: without
+      // waitUntil the browser could stop the worker as soon as the
+      // cached response was served, and the fresh shell copy the
+      // stale-while-revalidate promise depends on never landed.
+      event.waitUntil(network.catch(() => {}));
       return cached || network;
     }),
   );

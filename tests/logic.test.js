@@ -464,6 +464,9 @@ test('the service worker only touches its own caches and shell', () => {
   assert.match(sw, /SHELL\.includes/);
   assert.match(sw, /cacheName: CACHE/);
   assert.ok(!/keys\.filter\(\(k\) => k !== CACHE\)/.test(sw));
+  // Stale-while-revalidate only revalidates if the worker lives
+  // long enough to store the fresh copy.
+  assert.match(sw, /event\.waitUntil\(network/);
 });
 
 test('a share link carries no token in its query or fragment', () => {
