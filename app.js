@@ -549,6 +549,9 @@
 
   document.addEventListener('keydown', (event) => {
     if (event.metaKey || event.ctrlKey || event.altKey) return;
+    // A keystroke composing text with an input method is
+    // typing, not playing: Q-W-E-R-T added notes mid-character.
+    if (event.isComposing || event.keyCode === 229) return;
     if (els.howDialog.open || els.statsDialog.open) return;
     // Typing in the share fallback box is typing, not playing:
     // Q-W-E-R-T added notes and Backspace deleted one instead.

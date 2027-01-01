@@ -1468,3 +1468,15 @@ test('one missing shell file does not kill offline support', () => {
   assert.ok(!/addAll/.test(sw), 'install must not cache the shell atomically');
   assert.match(sw, /Promise\.allSettled/);
 });
+
+test('typing with an input method does not play notes', () => {
+  // Keystrokes that are composing text (an input method
+  // building a character) reached the game keys: Q-W-E-R-T
+  // added notes while the player was still typing. The
+  // answer chips also carried a label on a plain div, which
+  // assistive tech ignores without a role.
+  const app = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'app.js'), 'utf8');
+  assert.match(app, /event\.isComposing/);
+  const page = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'index.html'), 'utf8');
+  assert.match(page, /id="answerChips" role="group" aria-label=/);
+});
