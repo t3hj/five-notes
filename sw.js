@@ -2,7 +2,7 @@
 
 /* Drydown offline support: cache the app shell, serve it stale-while-revalidate. */
 
-const CACHE = 'drydown-v48';
+const CACHE = 'drydown-v49';
 const SHELL = [
   '.',
   'index.html',
@@ -18,7 +18,11 @@ const SHELL = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE)
-      .then((cache) => cache.addAll(SHELL))
+      // One file at a time: caching the shell atomically meant
+      // a single missing icon rejected the whole install and
+      // the game had no offline copy at all. A file that fails
+      // here is fetched and cached on its first real request.
+      .then((cache) => Promise.allSettled(SHELL.map((path) => cache.add(path))))
       .then(() => self.skipWaiting()),
   );
 });

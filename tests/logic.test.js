@@ -1459,3 +1459,12 @@ test('stats counts in quotes are still the record', () => {
   assert.equal(recorded.distribution[2], 1);
   assert.equal(L.winPercent({ played: '10', wins: '5' }), 50);
 });
+
+test('one missing shell file does not kill offline support', () => {
+  // cache.addAll is atomic: a single 404 among the icons
+  // rejected the whole install, so the game had no offline
+  // copy at all rather than a shell missing one picture.
+  const sw = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.ok(!/addAll/.test(sw), 'install must not cache the shell atomically');
+  assert.match(sw, /Promise\.allSettled/);
+});
