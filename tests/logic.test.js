@@ -1090,3 +1090,28 @@ test('the how to play dialog does not greet every reload', () => {
   assert.match(app, /sessionStorage\.setItem\('drydown:seen-how', '1'\)/);
   assert.match(app, /state\.firstVisit && !seenHowThisSession\(\)/);
 });
+
+test('a win as the last game carries at least a one-day streak', () => {
+  // The last played day was also the last win, yet the streak
+  // beside it read zero and the best streak could read zero
+  // beside a win: the header hid a streak the player had just
+  // earned, and the next win continued from nothing.
+  const today = L.londonDateKey();
+  const save = {
+    played: 3, wins: 1, currentStreak: 0, maxStreak: 0,
+    lastPlayedKey: today, lastWinKey: today,
+    distribution: [0, 1, 0, 0, 0, 0],
+  };
+  const repaired = L.sanitiseStats(save);
+  assert.equal(repaired.currentStreak, 1);
+  assert.equal(repaired.maxStreak, 1);
+  assert.equal(L.liveStreak(save, today), 1);
+  assert.deepEqual(L.sanitiseStats(repaired), repaired);
+  // A later played day was a loss: the streak stays reset.
+  const lostSince = L.sanitiseStats({
+    ...save, played: 4, currentStreak: 0,
+    lastPlayedKey: today, lastWinKey: L.addDays(today, -1),
+  });
+  assert.equal(lostSince.currentStreak, 0);
+  assert.equal(lostSince.maxStreak, 1);
+});

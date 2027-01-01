@@ -715,6 +715,21 @@ function sanitiseStats(value) {
     // the same fact instead of all-zero buckets proving no wins.
     stats.distribution = null;
   }
+  // A win as the most recent game is a streak of at least one,
+  // and a best streak beside a win is at least one too: a zero
+  // in either hid a streak just earned, and the next win then
+  // continued from nothing. A later played day was a loss, and
+  // its reset stands. Settled last, after the distribution has
+  // capped the wins it can prove.
+  if (stats.wins > 0 && stats.lastWinKey
+    && stats.lastWinKey === stats.lastPlayedKey) {
+    stats.currentStreak = Math.min(
+      Math.max(stats.currentStreak, 1), stats.wins);
+  }
+  if (stats.wins > 0) {
+    stats.maxStreak = Math.min(
+      Math.max(stats.maxStreak, stats.currentStreak, 1), stats.wins);
+  }
   return stats;
 }
 
