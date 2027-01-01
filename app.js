@@ -519,8 +519,25 @@
   els.clear.addEventListener('click', clearCurrent);
   els.share.addEventListener('click', shareResult);
   $('howBtn').addEventListener('click', () => els.howDialog.showModal());
-  $('statsBtn').addEventListener('click', () => { renderStats(); els.statsDialog.showModal(); });
-  $('resultStatsBtn').addEventListener('click', () => { renderStats(); els.statsDialog.showModal(); });
+  // Stats can be opened from yesterday's result and left open
+  // over midnight: rollover hides that result, so closing the
+  // dialog would restore focus to a hidden button and drop it
+  // to the page body. Remember the opener; a hidden one hands
+  // focus to today's first move instead.
+  let statsOpener = null;
+  const openStats = (opener) => {
+    statsOpener = opener;
+    renderStats();
+    els.statsDialog.showModal();
+  };
+  $('statsBtn').addEventListener('click', (event) => openStats(event.currentTarget));
+  $('resultStatsBtn').addEventListener('click', (event) => openStats(event.currentTarget));
+  els.statsDialog.addEventListener('close', () => {
+    if (statsOpener && statsOpener.closest('[hidden]')) {
+      (state.finished ? els.share : els.guess).focus({ preventScroll: true });
+    }
+    statsOpener = null;
+  });
 
   document.addEventListener('keydown', (event) => {
     if (event.metaKey || event.ctrlKey || event.altKey) return;

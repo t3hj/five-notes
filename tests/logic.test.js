@@ -1267,3 +1267,19 @@ test('stats bars say what the colours say', () => {
   assert.match(app, /distributionTitle\.hidden = s\.played === 0/);
   assert.match(app, /if \(s\.played === 0\) \{ els\.distribution\.innerHTML = ''; return; \}/);
 });
+
+test('closing stats after midnight does not strand focus', () => {
+  // Stats opened from yesterday's result, left open over
+  // midnight: rollover hid the result (and the Stats button that
+  // opened the dialog), so closing the dialog restored focus to
+  // a hidden button and it fell to the page body. The opener is
+  // remembered, and a hidden opener hands focus to today's game.
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+  assert.match(app, /let statsOpener = null;/);
+  assert.match(app, /statsOpener = opener;/);
+  assert.match(app, /els\.statsDialog\.addEventListener\('close'/);
+  assert.match(app, /statsOpener\.closest\('\[hidden\]'\)/);
+  assert.match(app, /\(state\.finished \? els\.share : els\.guess\)\.focus\(\{ preventScroll: true \}\)/);
+});
