@@ -1591,3 +1591,22 @@ test('a count in another digit script is still that count', () => {
   assert.equal(L.sanitiseStats({ played: 'five', wins: 0 }).played, 0);
   assert.equal(L.sanitiseStats({ played: '5.0', wins: 0 }).played, 0);
 });
+
+test('a stats date in another digit script is still that date', () => {
+  // Year-first spellings fold, but only in ASCII digits: a
+  // last-played day written in fullwidth or Arabic-Indic
+  // digits, with an invisible mark on it, an en dash for the
+  // hyphen or a lowercase t/z stamp dropped as no date, so
+  // the same day could be recorded twice.
+  for (const spelled of ['２０２６-０６-０１', '٢٠٢٦-٠٦-٠١',
+    '2026-06-01\u200b', '2026–06–01', '2026—06—01',
+    '2026-06-01t00:00:00z']) {
+    const stats = L.sanitiseStats({
+      played: 3, wins: 2, currentStreak: 2, maxStreak: 2,
+      lastPlayedKey: spelled, lastWinKey: spelled,
+      distribution: [0, 2, 0, 0, 0, 0],
+    });
+    assert.equal(stats.lastPlayedKey, '2026-06-01', spelled);
+    assert.equal(L.recordResult(stats, '2026-06-01', true, 2).played, 3, spelled);
+  }
+});

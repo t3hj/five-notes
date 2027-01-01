@@ -682,9 +682,13 @@ function sanitiseStats(value) {
     // "2026/6/1", "2026.06.01", "20260601" and the date inside
     // "2026-06-01T00:00:00Z" are that date. Day-first spellings
     // can be misread, so they stay no date, as does a stamp
-    // whose time never existed.
-    const text = key.trim();
-    const match = /^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/.exec(text)
+    // whose time never existed. Digits in another script, an
+    // invisible mark, a typographic dash and a lowercase t/z
+    // stamp are the same date again and dropped as no date.
+    const text = foldDigits(key.normalize('NFKC')
+      .replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u180e\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060-\u206f\ufe00-\ufe0f\ufeff\ufff9-\ufffb\u{e0001}\u{e0020}-\u{e007f}\u{e0100}-\u{e01ef}]/gu, '')
+      .trim());
+    const match = /^(\d{4})[-\/.\u2013\u2014](\d{1,2})[-\/.\u2013\u2014](\d{1,2})(?:[Tt ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:[Zz]|[+-]\d{2}:?\d{2})?)?$/.exec(text)
       || /^(\d{4})(\d{2})(\d{2})$/.exec(text);
     if (!match) return null;
     if (match[4] !== undefined
