@@ -695,3 +695,17 @@ test('a repeated guess in a save is not a finished loss', () => {
   const shared = L.shareText({ dateKey: today, answer, guesses: Array(6).fill(wrong) });
   assert.ok(!shared.includes('X/6'), shared);
 });
+
+test('a stale tab save does not un-finish the game', () => {
+  const row = ['fig', 'rose', 'iris', 'coffee', 'amber'];
+  const other = ['musk', 'cedar', 'vanilla', 'jasmine', 'leather'];
+  const finished = { guesses: [row, other], finished: true, stats: { played: 3, wins: 2 } };
+  assert.equal(L.stateRegresses(finished, { guesses: [row], finished: false, stats: { played: 2, wins: 1 } }), true);
+  assert.equal(L.stateRegresses(finished, { guesses: [other, row], finished: true, stats: { played: 3, wins: 2 } }), true);
+  assert.equal(L.stateRegresses(
+    { guesses: [row], finished: false, stats: { played: 2, wins: 1 } },
+    finished,
+  ), false);
+  const app = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'app.js'), 'utf8');
+  assert.match(app, /if \(L\.stateRegresses\(state, next\)\) return;/);
+});

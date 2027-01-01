@@ -612,6 +612,30 @@ function liveStreak(stats, todayKey) {
   return gap >= -7 && gap <= 1 ? stats.currentStreak : 0;
 }
 
+/*
+ * Within one day a real save only ever grows: guesses append, a
+ * finished game stays finished, stats counts never fall. A save
+ * that goes backwards is a stale tab writing over a newer game —
+ * adopting it un-finished today's result and handed its stats
+ * back. Divergent rows (two tabs guessing different first rows)
+ * are the same stale write wearing the same length.
+ */
+function stateRegresses(current, next) {
+  if (!current || !next || !Array.isArray(current.guesses) || !Array.isArray(next.guesses)) {
+    return false;
+  }
+  if (next.guesses.length < current.guesses.length) return true;
+  if (current.finished && !next.finished) return true;
+  const sameRow = (a, b) => Array.isArray(a) && Array.isArray(b)
+    && a.length === b.length && a.every((id, i) => id === b[i]);
+  if (!current.guesses.every((row, i) => sameRow(row, next.guesses[i]))) return true;
+  const played = (state) => (state.stats && Number.isInteger(state.stats.played)
+    ? state.stats.played : 0);
+  const wins = (state) => (state.stats && Number.isInteger(state.stats.wins)
+    ? state.stats.wins : 0);
+  return played(next) < played(current) || wins(next) < wins(current);
+}
+
 const api = {
   NOTES,
   NOTE_BY_ID,
@@ -638,6 +662,7 @@ const api = {
   isDateKey,
   sanitiseGuesses,
   sanitiseStats,
+  stateRegresses,
 };
 
 if (typeof module !== 'undefined' && module.exports) {
