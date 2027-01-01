@@ -59,7 +59,7 @@ body {
 }
 
 button { font: inherit; cursor: pointer; }
-button:focus-visible, .dialog-close:focus-visible {
+button:focus-visible, .dialog-close:focus-visible, .share-fallback:focus-visible {
   outline: 2px solid var(--gold-bright);
   outline-offset: 2px;
 }
@@ -159,9 +159,12 @@ h1 {
 .tile--revealed { animation: flip 480ms ease both; animation-delay: calc(var(--i) * 90ms); }
 
 .tile-code { font-family: var(--serif); font-size: clamp(17px, 5.4vw, 24px); letter-spacing: 0.08em; line-height: 1; }
-.tile-name { font-size: clamp(8px, 2.4vw, 10px); letter-spacing: 0.05em; text-transform: uppercase; opacity: 0.9; overflow-wrap: anywhere; text-align: center; }
+/* No opacity on the name or mark: at 8-10px the fade took
+   every tile state under AA contrast, and the mark is the
+   non-colour signal. */
+.tile-name { font-size: clamp(8px, 2.4vw, 10px); letter-spacing: 0.05em; text-transform: uppercase; overflow-wrap: anywhere; text-align: center; }
 .tile-dot { width: 7px; height: 7px; border-radius: 50%; margin-bottom: 3px; }
-.tile-mark { position: absolute; top: 4px; right: 7px; font-size: 11px; opacity: 0.9; }
+.tile-mark { position: absolute; top: 4px; right: 7px; font-size: 11px; }
 
 @keyframes pop { 0% { transform: scale(0.92); } 100% { transform: scale(1); } }
 @keyframes flip {
@@ -215,9 +218,14 @@ h1 {
 .note-btn-mark { position: absolute; right: 9px; bottom: 7px; font-size: 12px; opacity: 0.95; }
 .result h2:focus { outline: none; }
 .note-btn--exact { background: var(--exact); border-color: var(--exact-edge); color: #f4fbf2; }
-.note-btn--exact .note-btn-meta, .note-btn--present .note-btn-meta { color: rgba(255,255,255,0.75); }
+/* Solid white: the 75% fade put the 10px family label under
+   AA contrast on both the exact and present fills. */
+.note-btn--exact .note-btn-meta, .note-btn--present .note-btn-meta { color: #fff; }
 .note-btn--present { background: var(--present); border-color: var(--present-edge); color: #fff8e6; }
-.note-btn--absent { opacity: 0.42; }
+/* Crossed off, not faded out: 42% opacity took the name to
+   3.4:1 and the family label under 2:1. Dim colours and the
+   strikethrough say absent at readable contrast. */
+.note-btn--absent { color: var(--cream-dim); background: transparent; border-color: var(--line-soft); }
 .note-btn--picked { outline: 2px solid currentColor; outline-offset: -2px; }
 .note-btn--absent .note-btn-name { text-decoration: line-through; text-decoration-thickness: 1px; }
 
@@ -278,7 +286,7 @@ h1 {
 
 .footer { margin-top: 30px; text-align: center; color: var(--muted); font-size: 13px; }
 .footer p { margin: 3px 0; }
-.footer-small { font-size: 12px; opacity: 0.8; }
+.footer-small { font-size: 12px; }
 
 .dialog {
   width: min(92vw, 440px);

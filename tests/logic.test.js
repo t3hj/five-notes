@@ -1405,3 +1405,34 @@ test('a line separator does not ride in a share link either', () => {
   assert.ok(L.shareText({ ...base, url: 'https://example.com/drydown/' })
     .endsWith('https://example.com/drydown/'));
 });
+
+test('small text keeps AA contrast in every state', () => {
+  // Opacity fades took the 8-10px tile names under 4.5:1 in
+  // every state, the palette family label to 3.6:1 on the
+  // exact/present fills, and a crossed-off note's label under
+  // 2:1. The marks are the non-colour signal; they do not fade.
+  const css = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'styles.css'), 'utf8');
+  const vars = Object.fromEntries([...css.matchAll(/--([\w-]+):\s*(#[0-9a-f]{6});/gi)]
+    .map((m) => [m[1], m[2].slice(1)]));
+  const lum = (hex) => hex.match(/\w\w/g).map((x) => parseInt(x, 16) / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+    .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const ratio = (a, b) => {
+    const [x, y] = [lum(a), lum(b)];
+    return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+  };
+  for (const [fg, bg] of [
+    [vars.muted, vars.bg], [vars.muted, vars.absent],
+    ['f4fbf2', vars.exact], ['fff8e6', vars.present],
+    ['ffffff', vars.exact], ['ffffff', vars.present],
+    [vars['cream-dim'], vars.bg], [vars.muted, vars['bg-raise']],
+    [vars.gold, vars.bg], [vars.danger, vars.bg],
+  ]) {
+    assert.ok(ratio(fg, bg) >= 4.5, `#${fg} on #${bg} is ${ratio(fg, bg).toFixed(2)}:1`);
+  }
+  for (const rule of ['.tile-name', '.tile-mark', '.note-btn--absent', '.footer-small']) {
+    const body = new RegExp(`\\${rule} \\{([^}]*)\\}`).exec(css)[1];
+    assert.ok(!/opacity/.test(body), `${rule} fades its text: ${body}`);
+  }
+  assert.match(css, /\.note-btn--present \.note-btn-meta \{ color: #fff; \}/);
+});
