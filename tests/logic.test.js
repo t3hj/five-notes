@@ -1209,3 +1209,13 @@ test('the service worker answers only for its own shell files', () => {
   assert.ok(fetchHandler.indexOf('SHELL.includes') < fetchHandler.indexOf('respondWith'),
     'the shell check must come before respondWith');
 });
+
+test('clear and delete do not disable themselves under focus', () => {
+  // Pressing Clear (or Delete on the last note) emptied the row
+  // and disabled the very button keyboard focus was sitting on:
+  // focus fell to the page body and the next Tab restarted from
+  // the top. Focus moves to Guess, or to Share once finished.
+  const app = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'app.js'), 'utf8');
+  assert.match(app, /document\.activeElement === els\.clear \|\| document\.activeElement === els\.del/);
+  assert.match(app, /\(state\.finished \? els\.share : els\.guess\)\.focus\(\{ preventScroll: true \}\)/);
+});

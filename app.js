@@ -193,8 +193,19 @@
   }
 
   function renderControls() {
-    els.clear.disabled = state.finished || current.length === 0;
-    els.del.disabled = state.finished || current.length === 0;
+    const nothingToClear = state.finished || current.length === 0;
+    // Pressing Clear (or Delete on the last note) emptied the
+    // row and disabled the very button keyboard focus was
+    // sitting on: focus fell to the page body and the next Tab
+    // restarted from the top. It moves to Guess, or to Share
+    // once the game is finished (renderAll shows the result
+    // first, so Share is there to receive it).
+    if (nothingToClear
+      && (document.activeElement === els.clear || document.activeElement === els.del)) {
+      (state.finished ? els.share : els.guess).focus({ preventScroll: true });
+    }
+    els.clear.disabled = nothingToClear;
+    els.del.disabled = nothingToClear;
     els.guess.disabled = state.finished;
     // Name the try being spent: "Guess" alone never said whether
     // this was the first profile of the day or the last chance.
@@ -223,8 +234,10 @@
     renderHeader();
     renderBoard();
     renderPalette();
-    renderControls();
+    // Result before controls: renderControls may hand focus to
+    // Share, which must not still be inside a hidden section.
     renderResult();
+    renderControls();
   }
 
   function say(text, warn = false) {
