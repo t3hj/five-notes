@@ -635,3 +635,10 @@ test('a repeated guess is recognised before it burns a try', () => {
   const app = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'app.js'), 'utf8');
   assert.match(app, /isDuplicateGuess\(state\.guesses, current\)/);
 });
+
+test('a share that finishes after midnight stays yesterday\'s', () => {
+  const app = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'app.js'), 'utf8');
+  assert.match(app, /shareInFlight/);
+  assert.match(app, /const stillCurrent = \(\) => puzzle\.dateKey === forDate && state\.finished;/);
+  assert.match(app, /if \(!stillCurrent\(\)\) return;\s+els\.shareFallback\.value = text;/);
+});

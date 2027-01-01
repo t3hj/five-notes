@@ -302,8 +302,29 @@
 
   /* ---------- share ---------- */
 
+  let shareInFlight = false;
   async function shareResult() {
+    // A second tap while the share sheet or clipboard is still
+    // working opened a second sheet over the first.
+    if (!state.finished || shareInFlight) return;
+    shareInFlight = true;
+    try {
+      await shareResultOnce();
+    } finally {
+      shareInFlight = false;
+    }
+  }
+
+  async function shareResultOnce() {
     if (!state.finished) return;
+    // Sharing is async and midnight is not: a share that started
+    // yesterday and finished after rollover used to refill the
+    // fallback box with yesterday's grid (which then reappeared
+    // when today's game finished) and announce a copy for a game
+    // no longer on screen. Yesterday's result stops travelling
+    // the moment the day turns.
+    const forDate = puzzle.dateKey;
+    const stillCurrent = () => puzzle.dateKey === forDate && state.finished;
     const url = window.location.protocol.startsWith('http')
       ? window.location.href.split(/[?#]/)[0]
       : '';
@@ -321,7 +342,7 @@
     if (typeof navigator.share === 'function') {
       try {
         await navigator.share({ title: 'Drydown', text });
-        say('Shared — see if anyone beats it.');
+        if (stillCurrent()) say('Shared — see if anyone beats it.');
         return;
       } catch (err) {
         if (err && err.name === 'AbortError') return;
@@ -329,14 +350,18 @@
     }
     try {
       await navigator.clipboard.writeText(text);
+      if (!stillCurrent()) return;
       els.shareFallback.hidden = true;
       say('Copied — paste your grid anywhere.');
       els.share.textContent = 'Copied';
-      window.setTimeout(() => { els.share.textContent = 'Share result'; }, 2000);
+      window.setTimeout(() => {
+        if (puzzle.dateKey === forDate) els.share.textContent = 'Share result';
+      }, 2000);
       return;
     } catch (err) {
       /* Clipboard unavailable: show the text so it can be copied by hand. */
     }
+    if (!stillCurrent()) return;
     els.shareFallback.value = text;
     els.shareFallback.hidden = false;
     els.shareFallback.focus();
