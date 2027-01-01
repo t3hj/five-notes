@@ -1767,3 +1767,16 @@ test('a stamp west of the last real offset is not that date', () => {
   assert.equal(L.dateKeyOf('2026-06-01T00:00:00-12:00'), '2026-06-01');
   assert.equal(L.dateKeyOf('2026-06-01T00:00:00+14:00'), '2026-06-01');
 });
+
+test('a note name joined by punctuation is still that note', () => {
+  // Spaces, hyphens and underscores folded, and punctuation
+  // around a note folded, but punctuation joining the words
+  // of one — "sandal/wood", "sandal.wood" — read as an unknown
+  // note and a finished game repaired to no guesses.
+  const { answer } = L.puzzleForDate('2026-06-01');
+  const guess = ['sandal/wood', 'sandal.wood', 'sandal, wood',
+    'bergamot', 'musk'];
+  const repaired = L.sanitiseGuesses([guess], answer);
+  assert.deepEqual(repaired.guesses,
+    [['sandalwood', 'sandalwood', 'sandalwood', 'bergamot', 'musk']]);
+});

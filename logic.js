@@ -618,8 +618,10 @@ function sanitiseGuesses(value, answer) {
         // The natural two-word spelling ("sandal wood") and list
         // punctuation ("bergamot.", "(vanilla)") are that note
         // too: both read as unknown and reopened a finished day.
+        // Punctuation joining the words ("sandal/wood",
+        // "sandal.wood") is the same spelling again.
         .replace(/^[\s\-_'".(),;:]+|[\s\-_'".(),;:]+$/g, '')
-        .replace(/[\s\-_]+/g, '');
+        .replace(/[\s\-_\/.,]+/g, '');
       // The tiles print a three-letter code beside every name,
       // so a hand-written save can carry BER for bergamot: the
       // code is that note, not an unknown one.
