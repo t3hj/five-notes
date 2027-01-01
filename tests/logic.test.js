@@ -1494,3 +1494,21 @@ test('a note id spelled with capitals is still that note', () => {
   // The same row respelled is still the same row twice.
   assert.equal(L.sanitiseGuesses([answer, respelled], answer).guesses.length, 1);
 });
+
+test('a stats date without its zeros is still that date', () => {
+  // "2026-6-1" dropped as no date at all: the last-played day
+  // vanished, so the same day could be recorded a second time
+  // and the streak built on it read as nothing.
+  const stats = L.sanitiseStats({
+    played: 3, wins: 2, currentStreak: 2, maxStreak: 2,
+    lastPlayedKey: '2026-6-1', lastWinKey: '2026-6-1',
+    distribution: [0, 2, 0, 0, 0, 0],
+  });
+  assert.equal(stats.lastPlayedKey, '2026-06-01');
+  assert.equal(stats.lastWinKey, '2026-06-01');
+  assert.equal(stats.currentStreak, 2);
+  const again = L.recordResult(stats, '2026-06-01', true, 2);
+  assert.equal(again.played, 3);
+  // A date that never existed stays no date, zeros or not.
+  assert.equal(L.sanitiseStats({ played: 1, wins: 0, lastPlayedKey: '2026-2-31' }).lastPlayedKey, null);
+});

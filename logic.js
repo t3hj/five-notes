@@ -634,10 +634,23 @@ function sanitiseStats(value) {
     Math.max(count(value.maxStreak), stats.currentStreak),
     stats.wins,
   );
-  stats.lastPlayedKey = isDateKey(value.lastPlayedKey) ? value.lastPlayedKey : null;
-  stats.lastWinKey = isDateKey(value.lastWinKey) ? value.lastWinKey : null;
-  stats.countsThroughKey = isDateKey(value.countsThroughKey)
-    && value.countsThroughKey >= EPOCH_KEY ? value.countsThroughKey : null;
+  // A date without its zeros ("2026-6-1") is that date: dropped
+  // as no date, the last-played day vanished and the same day
+  // could be recorded twice. A date that never existed stays
+  // no date either way.
+  const dateKeyOf = (key) => {
+    if (isDateKey(key)) return key;
+    const match = typeof key === 'string' && /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(key.trim());
+    if (!match) return null;
+    const padded = `${match[1]}-${match[2].padStart(2, '0')}-${match[3].padStart(2, '0')}`;
+    return isDateKey(padded) ? padded : null;
+  };
+  stats.lastPlayedKey = dateKeyOf(value.lastPlayedKey);
+  stats.lastWinKey = dateKeyOf(value.lastWinKey);
+  stats.countsThroughKey = dateKeyOf(value.countsThroughKey);
+  if (stats.countsThroughKey && stats.countsThroughKey < EPOCH_KEY) {
+    stats.countsThroughKey = null;
+  }
   if (stats.lastWinKey && stats.lastPlayedKey && stats.lastWinKey > stats.lastPlayedKey) {
     stats.lastWinKey = null;
   }
