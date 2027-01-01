@@ -1686,3 +1686,13 @@ test('a stats stamp with an impossible offset is not that date', () => {
   assert.equal(real.lastPlayedKey, '2026-06-01');
   assert.equal(real.lastWinKey, '2026-06-01');
 });
+
+test('building a guess is announced, not silent', () => {
+  const app = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'app.js'), 'utf8');
+  // Picking, deleting and clearing only changed labels and tiles:
+  // the live region said nothing, so the row being built was
+  // invisible to a screen-reader player until they guessed.
+  assert.match(app, /added — \$\{current\.length\} of/);
+  assert.match(app, /removed — \$\{current\.length\} of/);
+  assert.match(app, /say\('Guess cleared\.'\)/);
+});

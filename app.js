@@ -256,7 +256,10 @@
       return;
     }
     current.push(id);
-    say('');
+    // The pick itself was silent: the palette label changed, but
+    // nothing announced which note landed or how full the row
+    // was, so a screen-reader player built the guess blind.
+    say(`${L.NOTE_BY_ID[id].name} added — ${current.length} of ${L.ANSWER_LENGTH}.`);
     renderBoard();
     renderPalette();
     renderControls();
@@ -264,17 +267,17 @@
 
   function removeLast() {
     if (state.finished || current.length === 0) return;
-    current.pop();
-    say('');
+    const removed = current.pop();
+    say(`${L.NOTE_BY_ID[removed].name} removed — ${current.length} of ${L.ANSWER_LENGTH}.`);
     renderBoard();
     renderPalette();
     renderControls();
   }
 
   function clearCurrent() {
-    if (state.finished) return;
+    if (state.finished || current.length === 0) return;
     current = [];
-    say('');
+    say('Guess cleared.');
     renderBoard();
     renderPalette();
     renderControls();
