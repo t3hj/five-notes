@@ -751,6 +751,18 @@ function stateRegresses(current, next) {
     if (count(next, 'played') === count(current, 'played')
       && bucket(next, i) !== bucket(current, i)) return true;
   }
+  // One day holds one game: played growing by more than one, or
+  // wins and streaks growing by more than played did, is a save
+  // no tab playing today could have written — the same rows
+  // arrived with five extra wins printed as a record.
+  const playedGrowth = count(next, 'played') - count(current, 'played');
+  if (playedGrowth > 1
+    || count(next, 'wins') - count(current, 'wins') > playedGrowth
+    || count(next, 'currentStreak') - count(current, 'currentStreak') > playedGrowth
+    || count(next, 'maxStreak') - count(current, 'maxStreak') > playedGrowth) return true;
+  let bucketGrowth = 0;
+  for (let i = 0; i < MAX_GUESSES; i += 1) bucketGrowth += bucket(next, i) - bucket(current, i);
+  if (bucketGrowth > count(next, 'wins') - count(current, 'wins')) return true;
   const day = (state, key) => (state.stats && isDateKey(state.stats[key])
     ? state.stats[key] : null);
   for (const key of ['lastPlayedKey', 'lastWinKey']) {

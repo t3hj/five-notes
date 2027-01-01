@@ -853,3 +853,23 @@ test('a malformed host name is not a share link', () => {
   assert.ok(L.shareText({ ...base, url: 'https://t3hj.github.io/drydown/' })
     .includes('https://t3hj.github.io/drydown/'));
 });
+
+test('one day cannot gain five wins in another tab', () => {
+  const row = ['rose', 'fig', 'iris', 'musk', 'amber'];
+  const stats = { played: 5, wins: 3, currentStreak: 2, maxStreak: 2,
+    distribution: [0, 0, 3, 0, 0, 0], lastPlayedKey: '2026-12-30', lastWinKey: '2026-12-30' };
+  const current = { guesses: [], finished: false, won: false, stats };
+  const inflated = { guesses: [row], finished: true, won: true,
+    stats: { ...stats, played: 6, wins: 8, currentStreak: 7, maxStreak: 7,
+      distribution: [5, 0, 3, 0, 0, 0], lastPlayedKey: '2026-12-31', lastWinKey: '2026-12-31' } };
+  assert.equal(L.stateRegresses(current, inflated), true);
+  const playedJump = { guesses: [row], finished: true, won: true,
+    stats: { ...stats, played: 15, lastPlayedKey: '2026-12-31', lastWinKey: '2026-12-31' } };
+  assert.equal(L.stateRegresses(current, playedJump), true);
+  // The one real game today still lands: one more played, one
+  // more win, a streak one longer, one bucket filled.
+  const real = { guesses: [row], finished: true, won: true,
+    stats: { ...stats, played: 6, wins: 4, currentStreak: 3, maxStreak: 3,
+      distribution: [0, 0, 4, 0, 0, 0], lastPlayedKey: '2026-12-31', lastWinKey: '2026-12-31' } };
+  assert.equal(L.stateRegresses(current, real), false);
+});
