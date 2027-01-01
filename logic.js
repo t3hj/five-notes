@@ -653,6 +653,15 @@ function sanitiseStats(value) {
     stats.lastWinKey = null;
     stats.currentStreak = 0;
   }
+  // Nulling a far-future last-played day above left a last win
+  // with no last played day: the fill-in earlier in this repair
+  // then ran on the next load instead, and capped the counts to
+  // the last-win day a day later. Settle it in the same pass.
+  if (stats.lastWinKey && !stats.lastPlayedKey) {
+    stats.lastPlayedKey = stats.lastWinKey;
+    stats.played = Math.min(stats.played, puzzleNumber(stats.lastPlayedKey));
+    stats.wins = Math.min(stats.wins, stats.played);
+  }
   stats.played = Math.min(stats.played, horizon);
   stats.wins = Math.min(stats.wins, stats.played);
   stats.currentStreak = Math.min(stats.currentStreak, stats.wins);

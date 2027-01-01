@@ -1026,3 +1026,17 @@ test('touch players are not taught keyboard shortcuts', () => {
   assert.match(page, /<p class="keyboard-note">Keyboard:/);
   assert.match(css, /@media \(hover: none\) and \(pointer: coarse\) \{\s*\.keyboard-note \{ display: none; \}/);
 });
+
+test('repairing stats settles in one pass', () => {
+  // A last-played day far in the future was nulled on the first
+  // load and saved; on the next load the last-win day filled it
+  // back in and the counts were capped to that day, so the same
+  // save printed one record today and a smaller one tomorrow.
+  const tampered = {
+    played: 209, wins: 46, currentStreak: 0, maxStreak: 1,
+    distribution: [4, 1, 6, 19, 12, 4],
+    lastPlayedKey: '2027-06-01', lastWinKey: '2026-01-01',
+  };
+  const once = L.sanitiseStats(tampered);
+  assert.deepEqual(L.sanitiseStats(once), once);
+});
