@@ -2490,3 +2490,14 @@ test('the canonical address matches the preview address', () => {
   assert.equal(canonical.length, 1, 'exactly one canonical link');
   assert.equal(canonical[0][1], og[1]);
 });
+
+test('printing the game does not print cream on white', () => {
+  const css = require('node:fs').readFileSync(
+    require('node:path').join(__dirname, '..', 'styles.css'), 'utf8');
+  // Browsers drop backgrounds when printing, so the cream
+  // board text landed on white paper at about 1.2:1 and the
+  // result printed blank.
+  assert.match(css, /@media print \{/);
+  assert.match(css, /body \{ background: #fff; color: #14201a; \}/);
+  assert.match(css, /\.glow, \.controls, \.icon-btn, \.share-fallback \{ display: none; \}/);
+});

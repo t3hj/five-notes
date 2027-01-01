@@ -396,3 +396,19 @@ kbd {
 @media (hover: none) and (pointer: coarse) {
   .keyboard-note { display: none; }
 }
+
+@media print {
+  /* Printers drop the dark background, which left cream text
+     at about 1.2:1 on white: the board and result printed
+     blank. Dark text, no glow, no controls on paper. */
+  body { background: #fff; color: #14201a; }
+  .glow, .controls, .icon-btn, .share-fallback { display: none; }
+  .kicker, .clue-label, .streak { color: #6b5312; }
+  .dateline, .footer, .countdown, .tile--absent, .note-btn-meta { color: #3f4a3a; }
+  .clue, .result, .tile, .note-btn, .chip { border-color: #9aa58f; background: #fff; }
+  .tile, .note-btn, .message, .result-line { color: #14201a; }
+  .tile--exact, .note-btn--exact { background: #dcefe2; color: #123d24; }
+  .tile--present, .note-btn--present { background: #f3e5c3; color: #4d3a08; }
+  .note-btn--exact .note-btn-meta, .note-btn--present .note-btn-meta { color: #3f4a3a; }
+  .btn--primary { background: #fff; color: #14201a; }
+}
