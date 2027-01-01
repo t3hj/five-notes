@@ -202,9 +202,11 @@
     // sitting on: focus fell to the page body and the next Tab
     // restarted from the top. It moves to Guess, or to Share
     // once the game is finished (renderAll shows the result
-    // first, so Share is there to receive it).
-    if (nothingToClear
-      && (document.activeElement === els.clear || document.activeElement === els.del)) {
+    // first, so Share is there to receive it). The last Guess
+    // disables itself the same way, under the same focus.
+    if ((nothingToClear
+      && (document.activeElement === els.clear || document.activeElement === els.del))
+      || (state.finished && document.activeElement === els.guess)) {
       (state.finished ? els.share : els.guess).focus({ preventScroll: true });
     }
     els.clear.disabled = nothingToClear;

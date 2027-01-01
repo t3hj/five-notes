@@ -2068,3 +2068,17 @@ test('a recovery code in the share link path does not travel', () => {
   assert.ok(share('https://example.org/recovery-road/game').includes('recovery-road'));
   assert.ok(share('https://example.org/game').includes('https://example.org/game'));
 });
+
+test('the last guess does not disable Guess under focus', () => {
+  // Pressing Guess for the final try disabled Guess itself
+  // while keyboard focus sat on it: focus fell to the page
+  // body for the whole reveal animation, and a Tab in that
+  // window restarted from the top instead of landing on
+  // Share. Clear and Delete already hand focus over; the
+  // finished Guess does the same.
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+  assert.match(app, /state\.finished && document\.activeElement === els\.guess/);
+  assert.match(app, /els\.share\.focus\(\{ preventScroll: true \}\)/);
+});
