@@ -301,9 +301,20 @@
     renderAll();
     if (state.finished) {
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const forDate = puzzle.dateKey;
       window.setTimeout(() => {
+        // Midnight (or another tab) can retire this result inside
+        // the animation wait: scrolling to and focusing a hidden
+        // yesterday title steals the player's place in today's
+        // game. A player who has already tabbed somewhere of
+        // their own choosing keeps it, too.
+        if (puzzle.dateKey !== forDate || !state.finished) return;
         els.result.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'nearest' });
-        els.resultTitle.focus({ preventScroll: true });
+        const active = document.activeElement;
+        if (!active || active === document.body || els.palette.contains(active)
+          || active === els.guess) {
+          els.resultTitle.focus({ preventScroll: true });
+        }
       }, reduceMotion ? 0 : 650);
     }
   }

@@ -670,3 +670,8 @@ test('a browser that will not save says so', () => {
   assert.match(page, /id="storageNote"[^>]*hidden/);
   assert.match(page, /will not survive a reload/);
 });
+
+test('the result focus timer does not outlive the result', () => {
+  const app = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'app.js'), 'utf8');
+  assert.match(app, /if \(puzzle\.dateKey !== forDate \|\| !state\.finished\) return;\s+els\.result\.scrollIntoView/);
+});
