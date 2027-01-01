@@ -558,7 +558,21 @@ function shareText({ number, dateKey, answer, guesses, url } = {}) {
           'masterpin', 'securitypin', 'cardpin',
           'lockkey', 'safekey', 'garagekey', 'keypadkey',
           'wifikey', 'unlockkey',
-          'combinationkey'].includes(folded)
+          'combinationkey',
+          // The reference itself, not just its code: an
+          // order, receipt, invoice, booking, reservation,
+          // ticket, confirmation, transaction, tracking,
+          // parcel, shipment, consignment, waybill or
+          // reference segment with its value after it rode
+          // along beside the booking code above, as did an
+          // invitation, a gift certificate, store credit,
+          // a credit note or a bare discount.
+          'order', 'receipt', 'invoice', 'booking',
+          'reservation', 'ticket', 'confirmation',
+          'transaction', 'tracking', 'parcel', 'shipment',
+          'consignment', 'waybill', 'reference',
+          'invitation', 'giftcertificate', 'storecredit',
+          'creditnote', 'discount'].includes(folded)
           || ['token', 'secret', 'apikey', 'password', 'accesskey',
             'sessionid', 'secretkey', 'sessionkey']
             .some((suffix) => folded.endsWith(suffix));
