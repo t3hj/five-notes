@@ -788,3 +788,18 @@ test('a finished game cannot flip its result in another tab', () => {
   assert.equal(L.stateRegresses(loss, flipped), true);
   assert.equal(L.stateRegresses(loss, loss), false);
 });
+
+test('a reserved or documentation address is not a share link', () => {
+  const answer = L.puzzleForDate('2026-12-31').answer;
+  const base = { dateKey: '2026-12-31', answer, guesses: [answer] };
+  for (const url of [
+    'https://192.0.2.10/game', 'https://198.51.100.7/game',
+    'https://203.0.113.9/game', 'https://[2001:db8::1]/game',
+    'https://localhost../game', 'https://foo.arpa/game',
+    'https://[64:ff9b:1::7f00:1]/game',
+  ]) {
+    assert.ok(!L.shareText({ ...base, url }).includes('http'), url);
+  }
+  assert.ok(L.shareText({ ...base, url: 'https://t3hj.github.io/drydown/' })
+    .includes('https://t3hj.github.io/drydown/'));
+});

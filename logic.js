@@ -278,20 +278,31 @@ const SHARE_TILES = { exact: '🟩', present: '🟨', absent: '⬛' };
  * open the game anyway. Reserved and bare intranet names are
  * the same non-address. */
 function isPublicShareHost(hostname) {
-  const host = String(hostname || '').toLowerCase().replace(/\.$/, '');
+  // Every trailing dot goes: "localhost.." is localhost wearing
+  // punctuation, and one strip left it a public name.
+  const host = String(hostname || '').toLowerCase().replace(/\.+$/, '');
   if (!host || host === 'localhost' || host.endsWith('.localhost')
-    || /\.(?:local|internal|home\.arpa|onion|lan|home|corp|intranet|test|invalid|example|alt|localdomain)$/.test(host)) return false;
+    || /\.(?:local|internal|arpa|onion|lan|home|corp|intranet|test|invalid|example|alt|localdomain)$/.test(host)
+) return false;
   const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
   if (v4) {
-    const [a, b] = [Number(v4[1]), Number(v4[2])];
+    const [a, b, c] = [Number(v4[1]), Number(v4[2]), Number(v4[3])];
     return !(a === 0 || a === 10 || a === 127 || a >= 224
       || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31)
       || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127)
-      || (a === 198 && (b === 18 || b === 19)));
+      || (a === 198 && (b === 18 || b === 19))
+      // Documentation and protocol-assignment ranges are not
+      // addresses a recipient can open either.
+      || (a === 192 && b === 0 && (c === 0 || c === 2))
+      || (a === 198 && b === 51 && c === 100)
+      || (a === 203 && b === 0 && c === 113)
+      || (a === 192 && b === 88 && c === 99));
   }
   if (host.startsWith('[')) {
     const inner = host.slice(1, -1);
     if (inner === '::1' || inner === '::') return false;
+    // 2001:db8::/32 is the documentation range, the IPv6 TEST-NET.
+    if (inner === '2001:db8::' || inner.startsWith('2001:db8:')) return false;
     const first = parseInt(inner.split(':')[0] || '0', 16);
     if ((first & 0xffc0) === 0xfe80 || (first & 0xfe00) === 0xfc00
       || (first & 0xff00) === 0xff00) return false;
@@ -301,7 +312,10 @@ function isPublicShareHost(hostname) {
     // The URL parser spells that embedding in hex groups instead:
     // [::ffff:7f00:1] is 127.0.0.1 with no dotted quad to read.
     const hexMapped = /^::(?:ffff:)?([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(inner)
-      || /^64:ff9b::([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(inner);
+      || /^64:ff9b::([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(inner)
+      // 64:ff9b:1::/48 is the local-use NAT64 range: the same
+      // embedded address, one group later.
+      || /^64:ff9b:1::([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(inner);
     if (hexMapped) {
       const hi = parseInt(hexMapped[1], 16); const lo = parseInt(hexMapped[2], 16);
       return isPublicShareHost(`${hi >> 8}.${hi & 0xff}.${lo >> 8}.${lo & 0xff}`);
