@@ -1894,3 +1894,39 @@ test('the service worker deletes only its own versioned caches', () => {
   assert.match(sw, /\/\^drydown-v\\d\+\$\/\.test\(k\)/);
   assert.ok(!/startsWith\('drydown-'\)/.test(sw));
 });
+
+test('an encoded slash does not hide a share credential', () => {
+  // A token segment was dropped, but the same segment behind
+  // an encoded slash ("%2Ftoken%2F…") decoded to one segment
+  // no name matched and rode along whole, as did a passcode,
+  // PIN, nonce, sid, xsrf, csrf, auth/access code, secret key
+  // or reset value, and a colon or hyphen gluing the name to
+  // its value. A plain hyphenated word still shares.
+  const puzzle = L.puzzleForDate('2026-06-01');
+  const share = (url) => L.shareText({
+    dateKey: '2026-06-01', answer: puzzle.answer,
+    guesses: [puzzle.answer], url,
+  });
+  for (const url of [
+    'https://example.org/%2Ftoken%2Fabc123/game',
+    'https://example.org/passcode/abc123/game',
+    'https://example.org/pin/1234/game',
+    'https://example.org/nonce/abc123/game',
+    'https://example.org/sid/abc123/game',
+    'https://example.org/xsrf/abc123/game',
+    'https://example.org/csrf/abc123/game',
+    'https://example.org/auth-code/abc123/game',
+    'https://example.org/access-code/abc123/game',
+    'https://example.org/secret-key/abc123/game',
+    'https://example.org/reset/abc123/game',
+    'https://example.org/token:abc123/game',
+    'https://example.org/token-abc123/game',
+    'https://example.org/game;sid=abc123',
+    'https://example.org/game;csrf=abc123',
+  ]) {
+    assert.ok(!share(url).includes('example.org'), url);
+    assert.ok(!share(url).includes('abc123'), url);
+  }
+  assert.ok(share('https://example.org/token-ring/game').includes('token-ring'));
+  assert.ok(share('https://example.org/game').includes('https://example.org/game'));
+});

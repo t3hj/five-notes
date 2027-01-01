@@ -469,22 +469,38 @@ function shareText({ number, dateKey, answer, guesses, url } = {}) {
         // bearer value, a one-time code, a JWT or a
         // subscription key rode along beside the token
         // spelling, as did a jsessionid matrix parameter.
+        // A passcode, PIN, nonce, sid, xsrf, csrf, auth or
+        // access code, secret key or reset value is the same
+        // credential named the way other services name it.
         return ['token', 'accesstoken', 'authtoken', 'refreshtoken',
           'apikey', 'secret', 'password', 'credential', 'signature',
           'privatekey', 'session', 'sessionid', 'auth', 'bearer',
-          'otp', 'jwt', 'subscriptionkey'].includes(folded)
+          'otp', 'jwt', 'subscriptionkey', 'passcode', 'pin',
+          'nonce', 'sid', 'xsrf', 'csrf', 'authcode', 'accesscode',
+          'secretkey', 'reset'].includes(folded)
           || ['token', 'secret', 'apikey', 'password', 'accesskey',
-            'sessionid'].some((suffix) => folded.endsWith(suffix));
+            'sessionid', 'secretkey'].some((suffix) => folded.endsWith(suffix));
       };
+      // An encoded slash is a slash wearing a coat:
+      // "%2Ftoken%2F…" decoded to one segment no credential
+      // name matched, so the decoded text is split again.
       const segments = parsed.pathname.split('/').filter(Boolean)
-        .map((segment) => {
-          try { return decodeURIComponent(segment); } catch { return segment; }
-        });
+        .flatMap((segment) => {
+          try { return decodeURIComponent(segment).split('/'); } catch { return [segment]; }
+        })
+        .filter(Boolean);
       const pathCredential = segments.some((segment, i) => {
         const [head, ...matrix] = segment.split(';');
         if (matrix.some((part) => part.includes('=')
           && credentialName(part.split('=')[0]))) return true;
         if (head.includes('=') && credentialName(head.split('=')[0])) return true;
+        // A colon gluing the name to its value ("token:…") is
+        // the equals sign again, and so is a hyphen before a
+        // value carrying a digit ("token-abc123"); a plain
+        // hyphenated word ("token-ring") still shares.
+        const glued = /^([A-Za-z][A-Za-z0-9_-]*)([:-])(.+)$/.exec(head);
+        if (glued && credentialName(glued[1])
+          && (glued[2] === ':' || /\d/.test(glued[3]))) return true;
         return credentialName(head) && i < segments.length - 1;
       });
       // Port zero is not a port a recipient can open, however
