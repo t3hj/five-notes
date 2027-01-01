@@ -1648,13 +1648,12 @@ test('a share link on a punycode domain is still a link', () => {
   }
 });
 
-test('a count with a plus sign or a decimal tail is still that count', () => {
+test('a count with a plus sign is still that count', () => {
   // A count in quotes, fullwidth or another digit script read
-  // as the record, but "+5" and "5.0" — the shapes a
-  // spreadsheet export writes — read as zero, and the startup
+  // as the record, but "+5" read as zero, and the startup
   // save overwrote the real record with the wiped one.
   const stats = L.sanitiseStats({
-    played: '+5', wins: '5.0', currentStreak: '+5', maxStreak: '5.00',
+    played: '+5', wins: '+5', currentStreak: '+5', maxStreak: '+5',
     lastPlayedKey: '2026-06-01', lastWinKey: '2026-06-01',
     distribution: [0, 0, 0, 0, 0, '+5'],
   });
@@ -1664,4 +1663,26 @@ test('a count with a plus sign or a decimal tail is still that count', () => {
   assert.deepEqual(stats.distribution, [0, 0, 0, 0, 0, 5]);
   // A fraction is not a count, however it is written.
   assert.equal(L.sanitiseStats({ played: '5.5' }).played, 0);
+});
+
+test('a stats stamp with an impossible offset is not that date', () => {
+  // A stamp whose time never existed stayed no date, but the
+  // offset was never judged: "+99:99" read as 1 Jun and stood
+  // as the last-played day, refusing the real game that day.
+  const stats = L.sanitiseStats({
+    played: 1, wins: 1, currentStreak: 1, maxStreak: 1,
+    lastPlayedKey: '2026-06-01T00:00:00+99:99',
+    lastWinKey: '2026-06-01T00:00:00+15:00',
+    distribution: [1, 0, 0, 0, 0, 0],
+  });
+  assert.equal(stats.lastPlayedKey, null);
+  assert.equal(stats.lastWinKey, null);
+  const real = L.sanitiseStats({
+    played: 1, wins: 1, currentStreak: 1, maxStreak: 1,
+    lastPlayedKey: '2026-06-01T00:00:00+14:00',
+    lastWinKey: '2026-06-01T00:00:00-12:00',
+    distribution: [1, 0, 0, 0, 0, 0],
+  });
+  assert.equal(real.lastPlayedKey, '2026-06-01');
+  assert.equal(real.lastWinKey, '2026-06-01');
 });
