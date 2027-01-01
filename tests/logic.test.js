@@ -817,3 +817,24 @@ test('the same played count cannot gain a streak in another tab', () => {
   assert.equal(L.stateRegresses(current, bucketMoved), true);
   assert.equal(L.stateRegresses(current, current), false);
 });
+
+test('a special-use or embedded address is not a share link', () => {
+  const answer = L.puzzleForDate('2026-12-31').answer;
+  const base = { dateKey: '2026-12-31', answer, guesses: [answer] };
+  for (const url of [
+    'https://192.31.196.1/game', 'https://192.52.193.1/game',
+    'https://192.12.109.1/game', 'https://192.175.48.1/game',
+    'https://[2002:7f00:1::]/game', 'https://[2001:0:7f00:1::]/game',
+    'https://[::ffff:0:7f00:1]/game', 'https://[100::1]/game',
+    'https://[2001:2::1]/game', 'https://[2001:10::1]/game',
+    'https://[2001:20::1]/game', 'https://[3fff::1]/game',
+    'https://[5f00::1]/game', 'https://[fec0::1]/game',
+    'https://[64:ff9b:1:1::7f00:1]/game',
+  ]) {
+    assert.ok(!L.shareText({ ...base, url }).includes('http'), url);
+  }
+  assert.ok(L.shareText({ ...base, url: 'https://t3hj.github.io/drydown/' })
+    .includes('https://t3hj.github.io/drydown/'));
+  assert.ok(L.shareText({ ...base, url: 'https://[2606:4700:4700::1111]/game' })
+    .includes('2606:4700'));
+});

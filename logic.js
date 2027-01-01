@@ -296,31 +296,60 @@ function isPublicShareHost(hostname) {
       || (a === 192 && b === 0 && (c === 0 || c === 2))
       || (a === 198 && b === 51 && c === 100)
       || (a === 203 && b === 0 && c === 113)
-      || (a === 192 && b === 88 && c === 99));
+      || (a === 192 && b === 88 && c === 99)
+      // AMT, AS112, direct-delegation and benchmarking ranges
+      // are special-use, not addresses a recipient can open.
+      || (a === 192 && ((b === 31 && c === 196) || (b === 52 && c === 193)
+        || (b === 12 && c === 109) || (b === 175 && c === 48))));
   }
   if (host.startsWith('[')) {
+    // Expand the address instead of matching prefixes: the other
+    // embeddings of an IPv4 address (6to4 2002:7f00:1:: is
+    // 127.0.0.1, Teredo 2001:0000:xxxx:xxxx:: carries its
+    // server's IPv4, ::ffff:0:7f00:1 is the translated form, and
+    // local-use NAT64 with a group before the embedded address)
+    // and the special-use blocks (discard-only, benchmarking,
+    // ORCHID, documentation, SRv6, site-local) all shared as
+    // public links no recipient could open.
     const inner = host.slice(1, -1);
-    if (inner === '::1' || inner === '::') return false;
-    // 2001:db8::/32 is the documentation range, the IPv6 TEST-NET.
-    if (inner === '2001:db8::' || inner.startsWith('2001:db8:')) return false;
-    const first = parseInt(inner.split(':')[0] || '0', 16);
-    if ((first & 0xffc0) === 0xfe80 || (first & 0xfe00) === 0xfc00
-      || (first & 0xff00) === 0xff00) return false;
-    // An IPv4 address embedded in an IPv6 one is that address.
-    const mapped = /::(?:ffff:)?(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(inner);
-    if (mapped) return isPublicShareHost(mapped.slice(1).join('.'));
-    // The URL parser spells that embedding in hex groups instead:
-    // [::ffff:7f00:1] is 127.0.0.1 with no dotted quad to read.
-    const hexMapped = /^::(?:ffff:)?([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(inner)
-      || /^64:ff9b::([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(inner)
-      // 64:ff9b:1::/48 is the local-use NAT64 range: the same
-      // embedded address, one group later.
-      || /^64:ff9b:1::([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(inner);
-    if (hexMapped) {
-      const hi = parseInt(hexMapped[1], 16); const lo = parseInt(hexMapped[2], 16);
-      return isPublicShareHost(`${hi >> 8}.${hi & 0xff}.${lo >> 8}.${lo & 0xff}`);
+    const dotted = /^(.*:)(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(inner);
+    const normalised = dotted
+      ? `${dotted[1]}${((Number(dotted[2]) << 8) | Number(dotted[3])).toString(16)}:${((Number(dotted[4]) << 8) | Number(dotted[5])).toString(16)}`
+      : inner;
+    const [left, right] = normalised.split('::');
+    const head = left ? left.split(':') : [];
+    const tail = right ? right.split(':') : [];
+    const groups = normalised.includes('::')
+      ? [...head, ...Array(Math.max(0, 8 - head.length - tail.length)).fill('0'), ...tail]
+      : head;
+    if (groups.length !== 8 || groups.some((g) => !/^[0-9a-f]{1,4}$/.test(g))) return false;
+    const value = groups.map((g) => parseInt(g, 16));
+    const embeddedV4 = (at = 6) => isPublicShareHost(
+      `${value[at] >> 8}.${value[at] & 0xff}.${value[at + 1] >> 8}.${value[at + 1] & 0xff}`);
+    if (value.slice(0, 5).every((g) => g === 0) && value[5] === 0xffff) return embeddedV4();
+    if (value[0] === 0x64 && value[1] === 0xff9b && value.slice(2, 6).every((g) => g === 0)) {
+      return embeddedV4();
     }
-    return true;
+    if (value[0] === 0x64 && value[1] === 0xff9b && value[2] === 1) return embeddedV4();
+    if (value.slice(0, 4).every((g) => g === 0) && value[4] === 0xffff && value[5] === 0) {
+      return embeddedV4();
+    }
+    if (value[0] === 0x2002) return embeddedV4(1);
+    if (value[0] === 0x2001 && value[1] === 0) return embeddedV4(2);
+    if (value.slice(0, 6).every((g) => g === 0)) return embeddedV4();
+    return !(value.every((g) => g === 0)
+      || (value.slice(0, 7).every((g) => g === 0) && value[7] === 1)
+      || (value[0] & 0xffc0) === 0xfe80
+      || (value[0] & 0xffc0) === 0xfec0
+      || (value[0] & 0xfe00) === 0xfc00
+      || (value[0] & 0xff00) === 0xff00
+      || (value[0] === 0x2001 && value[1] === 0xdb8)
+      || (value[0] === 0x100 && value[1] === 0)
+      || (value[0] === 0x2001 && value[1] === 2)
+      || (value[0] === 0x2001 && (value[1] & 0xfff0) === 0x10)
+      || (value[0] === 0x2001 && (value[1] & 0xfff0) === 0x20)
+      || (value[0] & 0xfff0) === 0x3ff0
+      || value[0] === 0x5f00);
   }
   return host.includes('.');
 }
