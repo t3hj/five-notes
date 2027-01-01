@@ -279,7 +279,11 @@ const SHARE_TILES = { exact: '🟩', present: '🟨', absent: '⬛' };
  * the same non-address. */
 function isPublicShareHost(hostname) {
   // Every trailing dot goes: "localhost.." is localhost wearing
-  // punctuation, and one strip left it a public name.
+  // punctuation, and one strip left it a public name. But two
+  // trailing dots are a malformed host, not a fully qualified
+  // name: stripping them judged "example.com.." public and
+  // the link shared whole, dots and all.
+  if (/\.\.$/.test(String(hostname || ''))) return false;
   const host = String(hostname || '').toLowerCase().replace(/\.+$/, '');
   if (!host || host === 'localhost' || host.endsWith('.localhost')
     || /\.(?:local|internal|arpa|onion|lan|home|corp|intranet|test|invalid|example|alt|localdomain)$/.test(host)

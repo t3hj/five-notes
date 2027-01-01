@@ -2334,3 +2334,18 @@ test('a spendable code does not travel in the share link', () => {
   assert.ok(L.shareText({ ...base, url: 'https://example.com/doorway' })
     .endsWith('https://example.com/doorway'));
 });
+
+test('a host with two trailing dots is not a share link', () => {
+  // One trailing dot is a fully qualified name and shares;
+  // two is a malformed host no recipient can open, but the
+  // trailing dots were stripped before judging and the link
+  // rode out whole under the grid.
+  const answer = L.puzzleForDate('2026-01-01').answer;
+  const base = { dateKey: '2026-01-01', answer, guesses: [answer] };
+  assert.ok(!L.shareText({ ...base, url: 'https://example.com../game' })
+    .includes('example.com'));
+  assert.ok(!L.shareText({ ...base, url: 'https://8.8.8.8../game' })
+    .includes('8.8.8.8'));
+  assert.ok(L.shareText({ ...base, url: 'https://example.com./game' })
+    .endsWith('https://example.com./game'));
+});
