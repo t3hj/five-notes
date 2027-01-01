@@ -1115,3 +1115,30 @@ test('a win as the last game carries at least a one-day streak', () => {
   assert.equal(lostSince.currentStreak, 0);
   assert.equal(lostSince.maxStreak, 1);
 });
+
+test('an unknown breakdown does not veto an honest save from another tab', () => {
+  // An older save carries distribution null: the breakdown is
+  // unknown, not all zeros. Reading the unknown buckets as zero
+  // made every honest save that knew its breakdown look like
+  // buckets filling from nothing, so this tab refused the other
+  // tab's finished game and kept its own stale board.
+  const row = ['rose', 'fig', 'iris', 'musk', 'amber'];
+  const stats = { played: 5, wins: 3, currentStreak: 2, maxStreak: 2,
+    distribution: null, lastPlayedKey: '2026-12-30', lastWinKey: '2026-12-30' };
+  const current = { guesses: [], finished: false, won: false, stats };
+  const real = { guesses: [row], finished: true, won: true,
+    stats: { ...stats, played: 6, wins: 4, currentStreak: 3, maxStreak: 3,
+      distribution: [1, 0, 3, 0, 0, 0],
+      lastPlayedKey: '2026-12-31', lastWinKey: '2026-12-31' } };
+  assert.equal(L.stateRegresses(current, real), false);
+  // Learning the breakdown at the same totals is knowledge
+  // gained, not a stale write either.
+  const learned = { guesses: [], finished: false, won: false,
+    stats: { ...stats, distribution: [0, 0, 3, 0, 0, 0] } };
+  assert.equal(L.stateRegresses(current, learned), false);
+  // Losing a known breakdown is still a regression: a stale tab
+  // handing the record back with the buckets wiped.
+  const known = { guesses: [], finished: false, won: false,
+    stats: { ...stats, distribution: [0, 0, 3, 0, 0, 0] } };
+  assert.equal(L.stateRegresses(known, current), true);
+});

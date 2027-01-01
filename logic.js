@@ -790,13 +790,24 @@ function stateRegresses(current, next) {
       || count(next, 'maxStreak') !== count(current, 'maxStreak'))) return true;
   // Win buckets only ever fill: a bucket that emptied, or a last
   // played/won day that moved backwards, is the same stale write
-  // wearing the same totals.
+  // wearing the same totals. An unknown breakdown (null, from an
+  // older save) is not all zeros: reading it as zero made every
+  // honest save that knew its buckets look like buckets filling
+  // from nothing, and this tab refused the other tab's game.
+  // Learning the breakdown is progress; losing a known one is
+  // the stale write again.
+  const knownCurrent = Boolean(current.stats && Array.isArray(current.stats.distribution));
+  const knownNext = Boolean(next.stats && Array.isArray(next.stats.distribution));
+  if (knownCurrent && !knownNext) return true;
+  const bucketsKnown = knownCurrent && knownNext;
   const bucket = (state, i) => (state.stats && Array.isArray(state.stats.distribution)
     && Number.isInteger(state.stats.distribution[i]) ? state.stats.distribution[i] : 0);
-  for (let i = 0; i < MAX_GUESSES; i += 1) {
-    if (bucket(next, i) < bucket(current, i)) return true;
-    if (count(next, 'played') === count(current, 'played')
-      && bucket(next, i) !== bucket(current, i)) return true;
+  if (bucketsKnown) {
+    for (let i = 0; i < MAX_GUESSES; i += 1) {
+      if (bucket(next, i) < bucket(current, i)) return true;
+      if (count(next, 'played') === count(current, 'played')
+        && bucket(next, i) !== bucket(current, i)) return true;
+    }
   }
   // One day holds one game: played growing by more than one, or
   // wins and streaks growing by more than played did, is a save
@@ -808,7 +819,9 @@ function stateRegresses(current, next) {
     || count(next, 'currentStreak') - count(current, 'currentStreak') > playedGrowth
     || count(next, 'maxStreak') - count(current, 'maxStreak') > playedGrowth) return true;
   let bucketGrowth = 0;
-  for (let i = 0; i < MAX_GUESSES; i += 1) bucketGrowth += bucket(next, i) - bucket(current, i);
+  if (bucketsKnown) {
+    for (let i = 0; i < MAX_GUESSES; i += 1) bucketGrowth += bucket(next, i) - bucket(current, i);
+  }
   if (bucketGrowth > count(next, 'wins') - count(current, 'wins')) return true;
   const day = (state, key) => (state.stats && isDateKey(state.stats[key])
     ? state.stats[key] : null);
