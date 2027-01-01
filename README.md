@@ -57,14 +57,32 @@ works, except offline install and clipboard need a real web address.
 
 ## Publish for £0 (GitHub Pages)
 
-1. Create a public GitHub repo, e.g. `drydown`.
-2. Push this folder's `main` branch to it:
+Approved to publish 1 January 2027, subject to the name decision below and
+one full phone play-through. Standalone is the default home: its own repo
+and link, not a Sillage sub-page. Linking from Sillage later is just a
+link in each direction — no code coupling is needed.
+
+1. Run `npm test` — all tests must pass before anything is pushed.
+2. On GitHub, create a **public** repo named exactly `drydown` under
+   `t3hj`, and leave it completely empty: no README, no .gitignore, no
+   licence. An initial commit there would clash with this history.
+3. Push this folder's existing `main` history to it, bit by bit — never a
+   snapshot/squash upload:
    `git remote add origin https://github.com/t3hj/drydown.git && git push -u origin main`
-3. In the repo: **Settings → Pages → Build and deployment → Deploy from a
-   branch**, branch `main`, folder `/ (root)`. Save.
-4. After a minute the game is live at `https://t3hj.github.io/drydown/`.
-   The share text picks up that address automatically.
-5. Optional later: point a custom domain at it in the same Pages settings
+   (From the 1 Jan 2027 push pack instead: apply every patch in
+   `drydown/patches/` in filename order with `git am --keep-cr` onto an
+   empty repo, run `npm test`, then push `main`.)
+4. In the repo: **Settings → Pages → Build and deployment → Deploy from a
+   branch**, branch `main`, folder `/ (root)`. Save. The game files sit at
+   the repo root, so no `docs/` folder is involved.
+5. Wait for the Pages build, then verify the live game at
+   `https://t3hj.github.io/drydown/` — play a guess, check the share grid,
+   and confirm the link preview shows the icon. `og:url`, `og:image` and
+   `twitter:image` in `index.html` already point at that absolute address;
+   if the repo name ever changes, update all three to match.
+6. Play one full game on a phone from the live address (install prompt,
+   share sheet, clipboard) before posting about it anywhere.
+7. Optional later: point a custom domain at it in the same Pages settings
    (the domain itself is the only thing that would ever cost money).
 
 Netlify or Vercel free tiers work just as well — drag the folder in, done.
@@ -73,10 +91,10 @@ When shipping an update, bump the cache name in `sw.js` (currently `drydown-v97`
 
 ## Before launch checklist
 
-- [ ] Quick name check: search app stores / trademark registers for
-      "Drydown" games, and confirm the repo name is free.
+- [x] Name check done 1 January 2027 (see below) — rename-or-keep call
+      still to make before the repo is created.
 - [ ] Play one full game on a phone (install prompt, share sheet, clipboard).
-- [ ] Decide the home: standalone link, or linked from Sillage profiles.
+- [x] Home decided: standalone link first; link from Sillage profiles later.
 - [ ] First posts: share your own grid, invite followers to beat it.
 
 ## How it works
@@ -100,15 +118,28 @@ cannot be changed after the fact. Puzzle No. 1 is 1 January 2026.
 - Seasonal note sets (summer citrus week, winter amber week).
 - Link each day's reveal to matching fragrances in Sillage.
 
-## Name options (checked in this workspace only)
+## Name check (1 January 2027)
 
-"Drydown" appears elsewhere in the workspace only as the ordinary
-fragrance term, never as another product or game. Alternatives if a
-trademark/app-store check (not done here) rules it out: **Sillage
-Daily** (ties to the existing audience, but risks cannibalising the
-app's name), **Five Notes**, **The Dry Down**, **Note Order**,
-**Base Notes**. Drydown stays the pick: short, ownable, and it means
-exactly what the game does — a scent revealing itself over time.
+A practical web/app-store check, not legal advice, and not a search of the
+UK trade mark register itself (that register search is a manual step at
+gov.uk/search-for-trademark if this ever becomes commercial).
+
+No existing game called Drydown turned up. But the name is already crowded
+in exactly this space: **Drydown: Scent Tracker** is a live, paid iOS
+fragrance-collection app (drydown.app), and other fragrance apps called
+Drydown (a journaling app at drydown.social, a perfume-discovery app) are
+in the works. "Drydown" is also the ordinary fragrance term, so it is hard
+to own in search or an app store either way.
+
+Recommendation: rename before publishing, while there are no players to
+confuse — or keep it only as "Drydown — the daily scent puzzle" and accept
+sharing the name with fragrance apps aimed at the same audience. Checked
+alternatives with no exact game found on 1 January 2027: **Five Notes**
+(describes the game exactly), **Base Notes**, **Note Order**, **Sillage
+Daily** (ties to the existing audience, but risks cannibalising the app's
+name). Any rename means updating the title, share text, manifest, icons'
+alt text, `og:`/`twitter:` URLs and the repo name together, then
+re-running the tests.
 
 ## Difficulty, measured
 
@@ -122,8 +153,7 @@ seeded days there are no back-to-back repeat answers.
 
 ## Decisions for Tehj
 
-1. Publish as-is on GitHub Pages (steps above), or hold until Sillage
-   can link it on launch day?
-2. Standalone name (Drydown) or Sillage-branded?
-3. After publishing, make `og:image` an absolute URL so link previews
-   show the icon everywhere.
+1. Keep the name Drydown knowing the fragrance-app overlap above, or
+   rename (Five Notes is the cleanest checked alternative) before the
+   public repo is created?
+2. Phone play-through on the live Pages address once published.
