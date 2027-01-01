@@ -1780,3 +1780,22 @@ test('a note name joined by punctuation is still that note', () => {
   assert.deepEqual(repaired.guesses,
     [['sandalwood', 'sandalwood', 'sandalwood', 'bergamot', 'musk']]);
 });
+
+test('punctuation around a note name is still that note', () => {
+  // Round 71 folded punctuation joining a note's words, but
+  // punctuation around the whole name in other shapes —
+  // "bergamot!", a curly-quoted name, brackets, asterisks, an
+  // emoji beside it — still read as an unknown note and a
+  // finished game repaired to no guesses, as did a plus or
+  // colon joining the words. A digit is not punctuation:
+  // "bergamot2" is still no note.
+  const { answer } = L.puzzleForDate('2026-06-01');
+  const guess = ['bergamot!', '“vanilla”', '[sandalwood]',
+    '*jasmine*', 'leather🌿'];
+  assert.deepEqual(L.sanitiseGuesses([guess], answer).guesses, [answer]);
+  const joined = ['sandal+wood', 'sandal:wood', 'bergamot', 'musk', 'rose'];
+  assert.deepEqual(L.sanitiseGuesses([joined], answer).guesses,
+    [['sandalwood', 'sandalwood', 'bergamot', 'musk', 'rose']]);
+  assert.deepEqual(L.sanitiseGuesses(
+    [['bergamot2', 'vanilla', 'sandalwood', 'jasmine', 'leather']], answer).guesses, []);
+});

@@ -619,9 +619,12 @@ function sanitiseGuesses(value, answer) {
         // punctuation ("bergamot.", "(vanilla)") are that note
         // too: both read as unknown and reopened a finished day.
         // Punctuation joining the words ("sandal/wood",
-        // "sandal.wood") is the same spelling again.
-        .replace(/^[\s\-_'".(),;:]+|[\s\-_'".(),;:]+$/g, '')
-        .replace(/[\s\-_\/.,]+/g, '');
+        // "sandal.wood") is the same spelling again, and so is
+        // punctuation around the whole name in any shape —
+        // "bergamot!", a curly-quoted or bracketed name, an
+        // emoji beside it. Letters and digits are the name;
+        // everything else is how it was written down.
+        .replace(/[^a-z0-9]+/g, '');
       // The tiles print a three-letter code beside every name,
       // so a hand-written save can carry BER for bergamot: the
       // code is that note, not an unknown one.
