@@ -546,7 +546,19 @@ function shareText({ number, dateKey, answer, guesses, url } = {}) {
           'safecombination', 'combination',
           'authenticatorkey', 'pgpkey', 'gpgkey',
           'bookingcode', 'reservationcode',
-          'ticketcode'].includes(folded)
+          'ticketcode',
+          // The pin and key spellings of the same lock
+          // value: an unlock, lock, safe, garage, keypad,
+          // combination, wifi, master, security or card
+          // pin, or a lock, safe, garage, keypad, wifi,
+          // unlock or combination key, rode along beside
+          // the code spellings above.
+          'unlockpin', 'lockpin', 'safepin', 'garagepin',
+          'keypadpin', 'combinationpin', 'wifipin',
+          'masterpin', 'securitypin', 'cardpin',
+          'lockkey', 'safekey', 'garagekey', 'keypadkey',
+          'wifikey', 'unlockkey',
+          'combinationkey'].includes(folded)
           || ['token', 'secret', 'apikey', 'password', 'accesskey',
             'sessionid', 'secretkey', 'sessionkey']
             .some((suffix) => folded.endsWith(suffix));

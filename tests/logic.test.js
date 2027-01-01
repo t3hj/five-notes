@@ -2418,3 +2418,31 @@ test('an invite without the word code does not travel in the share link', () => 
   assert.ok(L.shareText({ ...base, url: 'https://example.com/doorway' })
     .endsWith('https://example.com/doorway'));
 });
+
+test('a lock pin or a wifi key does not travel in the share link', () => {
+  // The code that opens a lock was dropped named a lock,
+  // safe, garage, keypad, combination or wifi code, and
+  // the pin named a verification, one-time, entry, door,
+  // alarm or gate pin — but the same value named an
+  // unlock, lock, safe, garage, keypad, combination,
+  // wifi, master, security or card pin, or a lock, safe,
+  // garage, keypad, wifi, unlock or combination key,
+  // rode along whole under the shared grid.
+  const answer = L.puzzleForDate('2026-01-01').answer;
+  const base = { dateKey: '2026-01-01', answer, guesses: [answer] };
+  for (const segment of [
+    'unlock-pin', 'lock-pin', 'safe-pin', 'garage-pin',
+    'keypad-pin', 'combination-pin', 'wifi-pin',
+    'master-pin', 'security-pin', 'card-pin',
+    'lock-key', 'safe-key', 'garage-key', 'keypad-key',
+    'wifi-key', 'unlock-key', 'combination-key',
+  ]) {
+    const shared = L.shareText({
+      ...base, url: `https://example.com/${segment}/abc123`,
+    });
+    assert.ok(!shared.includes('example.com'), segment);
+    assert.ok(!shared.includes('abc123'), segment);
+  }
+  assert.ok(L.shareText({ ...base, url: 'https://example.com/doorway' })
+    .endsWith('https://example.com/doorway'));
+});
