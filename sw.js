@@ -2,7 +2,7 @@
 
 /* Drydown offline support: cache the app shell, serve it stale-while-revalidate. */
 
-const CACHE = 'drydown-v87';
+const CACHE = 'drydown-v88';
 const SHELL = [
   '.',
   'index.html',
@@ -18,6 +18,17 @@ const SHELL = [
 // The files the game cannot run without. Icons and the
 // manifest are decoration beside them.
 const CORE = ['index.html', 'styles.css', 'logic.js', 'app.js'];
+
+// A host with an SPA fallback answers logic.js itself with
+// index.html: 200, unredirected, text/html. Cached as the
+// script, it passes the core check and the offline game
+// cannot run. HTML is only the shell's own pages; any other
+// shell file answered as HTML is that fallback page.
+function htmlForShellFile(path, response) {
+  if (path === '.' || path.endsWith('.html')) return false;
+  const type = response.headers && response.headers.get('content-type');
+  return /text\/html/i.test(type || '');
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -39,7 +50,8 @@ self.addEventListener('install', (event) => {
         // answer is cached, as in revalidation.
         await Promise.allSettled(SHELL.map(async (path) => {
           const response = await fetch(path);
-          if (response.ok && !response.redirected) {
+          if (response.ok && !response.redirected
+            && !htmlForShellFile(path, response)) {
             await cache.put(path, response);
           }
         }));
@@ -96,7 +108,8 @@ self.addEventListener('fetch', (event) => {
           // the plain path, as was a redirect's landing page.
           // Only a plain, unredirected shell answer is cached;
           // the variant still serves the visit that asked.
-          if (response.ok && !response.redirected && !new URL(request.url).search) {
+          if (response.ok && !response.redirected && !new URL(request.url).search
+            && !htmlForShellFile(path === '' ? '.' : path, response)) {
             const copy = response.clone();
             // Cache under the plain path: a shared link's tracking
             // query used to mint a fresh cache entry per visit.

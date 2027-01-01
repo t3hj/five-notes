@@ -2192,3 +2192,21 @@ test('an otp code segment in the share link does not travel', () => {
   assert.ok(share('https://example.org/doorway/game').includes('doorway'));
   assert.ok(share('https://example.org/game').includes('https://example.org/game'));
 });
+
+test('an html fallback page does not install as a shell file', () => {
+  // A redirect's landing page is refused, but a host with an
+  // SPA fallback answers logic.js itself with index.html:
+  // 200, unredirected, text/html. Install cached that page
+  // as the script and the core check saw a response and
+  // passed; revalidation overwrote a good cached script the
+  // same way. HTML is only the shell's own pages.
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.match(sw, /htmlForShellFile/);
+  assert.match(sw, /text\\\/html/);
+  const install = sw.slice(sw.indexOf("addEventListener('install'"), sw.indexOf("addEventListener('activate'"));
+  assert.match(install, /!htmlForShellFile\(path, response\)/);
+  const fetchHandler = sw.slice(sw.indexOf("addEventListener('fetch'"));
+  assert.match(fetchHandler, /!htmlForShellFile\(path === '' \? '\.' : path, response\)/);
+});
