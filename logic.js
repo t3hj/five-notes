@@ -349,7 +349,15 @@ function isPublicShareHost(hostname) {
       || (value[0] === 0x2001 && (value[1] & 0xfff0) === 0x10)
       || (value[0] === 0x2001 && (value[1] & 0xfff0) === 0x20)
       || (value[0] & 0xfff0) === 0x3ff0
-      || value[0] === 0x5f00);
+      || value[0] === 0x5f00
+      // The anycast and infrastructure blocks beside them:
+      // PCP/TURN/DNS-SD anycast, AMT and AS112 (both spellings)
+      // shared as public links no recipient could open.
+      || (value[0] === 0x2001 && value[1] === 1
+        && value.slice(2, 7).every((g) => g === 0) && value[7] >= 1 && value[7] <= 3)
+      || (value[0] === 0x2001 && value[1] === 3)
+      || (value[0] === 0x2001 && value[1] === 4 && value[2] === 0x112)
+      || (value[0] === 0x2620 && value[1] === 0x4f && value[2] === 0x8000));
   }
   // Each label must be a label: "foo..com", "-foo.com" and
   // "foo_bar.com" are well-formed enough for the URL parser and

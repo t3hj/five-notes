@@ -1210,6 +1210,25 @@ test('the service worker answers only for its own shell files', () => {
     'the shell check must come before respondWith');
 });
 
+test('an anycast or infrastructure address is not a share link', () => {
+  // The discard, benchmarking, ORCHID, documentation and SRv6
+  // blocks were refused, but the anycast and infrastructure
+  // blocks beside them shared as public links: PCP/TURN/DNS-SD
+  // anycast (2001:1::1-3), AMT (2001:3::/32), AS112
+  // (2001:4:112::/48 and 2620:4f:8000::/48).
+  const answer = L.puzzleForDate('2026-12-31').answer;
+  const base = { dateKey: '2026-12-31', answer, guesses: [answer] };
+  for (const url of [
+    'https://[2001:1::1]/game', 'https://[2001:1::2]/game',
+    'https://[2001:1::3]/game', 'https://[2001:3::1]/game',
+    'https://[2001:4:112::1]/game', 'https://[2620:4f:8000::1]/game',
+  ]) {
+    assert.ok(!L.shareText({ ...base, url }).includes('http'), url);
+  }
+  assert.ok(L.shareText({ ...base, url: 'https://[2001:4860:4860::8888]/game' })
+    .includes('2001:4860'));
+});
+
 test('clear and delete do not disable themselves under focus', () => {
   // Pressing Clear (or Delete on the last note) emptied the row
   // and disabled the very button keyboard focus was sitting on:
