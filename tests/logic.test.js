@@ -1736,3 +1736,21 @@ test('a note name written as words is still that note', () => {
   assert.deepEqual(repaired.guesses, [answer]);
   assert.equal(repaired.won, true);
 });
+
+test('an IPv6 address outside global unicast is not a share link', () => {
+  // Link-local, unique-local and the named special blocks were
+  // refused one by one, but 4000::1 and its neighbours — outside
+  // 2000::/3, the only global-unicast block — shared as public
+  // links no recipient could open. The embedded-IPv4 forms
+  // outside that block keep their own judgement above.
+  const { answer } = L.puzzleForDate('2026-06-01');
+  const share = (url) => L.shareText({
+    dateKey: '2026-06-01', answer, guesses: [answer], url,
+  });
+  for (const url of ['https://[4000::1]/game', 'https://[6000::1]/game',
+    'https://[a000::1]/game', 'https://[c000::1]/game']) {
+    assert.doesNotMatch(share(url), /https:/, url);
+  }
+  assert.match(share('https://[2606:4700:4700::1111]/game'), /2606:4700/);
+  assert.match(share('https://[64:ff9b::808:808]/game'), /64:ff9b/);
+});

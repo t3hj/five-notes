@@ -337,7 +337,13 @@ function isPublicShareHost(hostname) {
     if (value[0] === 0x2002) return embeddedV4(1);
     if (value[0] === 0x2001 && value[1] === 0) return embeddedV4(2);
     if (value.slice(0, 6).every((g) => g === 0)) return embeddedV4();
-    return !(value.every((g) => g === 0)
+    // Only 2000::/3 is global unicast: 4000::1 and its
+    // neighbours shared as public links no recipient could open,
+    // however carefully the named special blocks were refused.
+    // The embedded-IPv4 forms returned above keep their own
+    // judgement; everything else must sit in that block first.
+    return (value[0] & 0xe000) === 0x2000
+      && !(value.every((g) => g === 0)
       || (value.slice(0, 7).every((g) => g === 0) && value[7] === 1)
       || (value[0] & 0xffc0) === 0xfe80
       || (value[0] & 0xffc0) === 0xfec0
