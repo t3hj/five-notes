@@ -908,7 +908,9 @@ test('a note already in the guess is marked in the palette', () => {
   const app = require('node:fs').readFileSync(
     require('node:path').join(__dirname, '..', 'app.js'), 'utf8');
   assert.ok(app.includes('already in this guess'));
-  assert.ok(app.includes('aria-pressed'));
+  // Add is not a toggle: a picked note pressed again is added
+  // again, so it must not claim to be pressed/unpressed.
+  assert.ok(!app.includes('aria-pressed'));
   assert.ok(app.includes('note-btn--picked'));
 });
 

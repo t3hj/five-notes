@@ -165,7 +165,6 @@
       const picked = current.includes(note.id);
       return `<button type="button" class="note-btn${s ? ` note-btn--${s}` : ''}${picked ? ' note-btn--picked' : ''}"
         data-note="${note.id}" ${state.finished ? 'disabled' : ''}
-        aria-pressed="${picked}"
         aria-label="Add ${note.name}${stateLabel}${picked ? ', already in this guess' : ''}. Key ${KEYS[i]}">
         <span class="note-btn-key" aria-hidden="true">${KEYS[i]}</span>
         ${s === 'exact' || s === 'present' ? `<span class="note-btn-mark" aria-hidden="true">${s === 'exact' ? '✓' : '◐'}</span>` : ''}
