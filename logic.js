@@ -774,6 +774,16 @@ function stateRegresses(current, next) {
       return true;
     }
   }
+  // The dates move only when a game is recorded: the same rows
+  // arriving with the last win moved a month ahead at the same
+  // played count kept a streak alive on a win nobody played,
+  // and a loss (played up, wins flat) cannot move the last win
+  // either.
+  if (count(next, 'played') === count(current, 'played')
+    && (day(next, 'lastPlayedKey') !== day(current, 'lastPlayedKey')
+      || day(next, 'lastWinKey') !== day(current, 'lastWinKey'))) return true;
+  if (count(next, 'wins') === count(current, 'wins')
+    && day(next, 'lastWinKey') !== day(current, 'lastWinKey')) return true;
   return false;
 }
 

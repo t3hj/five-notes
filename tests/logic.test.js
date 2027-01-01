@@ -881,3 +881,25 @@ test('a share link on port zero is not a share link', () => {
   assert.ok(L.shareText({ ...base, url: 'https://t3hj.github.io:443/drydown/' })
     .includes('https://t3hj.github.io/drydown/'));
 });
+
+test('the last win cannot move without a game in another tab', () => {
+  const row = ['rose', 'fig', 'iris', 'musk', 'amber'];
+  const stats = { played: 5, wins: 3, currentStreak: 2, maxStreak: 2,
+    distribution: [0, 0, 3, 0, 0, 0], lastPlayedKey: '2026-12-30', lastWinKey: '2026-12-30' };
+  const current = { guesses: [row], finished: true, won: true, stats };
+  const moved = { ...current,
+    stats: { ...stats, lastPlayedKey: '2027-01-30', lastWinKey: '2027-01-30' } };
+  assert.equal(L.stateRegresses(current, moved), true);
+  const lossMovedWin = { guesses: [row], finished: true, won: false,
+    stats: { ...stats, played: 6, currentStreak: 0,
+      lastPlayedKey: '2026-12-31', lastWinKey: '2026-12-31' } };
+  assert.equal(L.stateRegresses(
+    { guesses: [], finished: false, won: false, stats }, lossMovedWin), true);
+  // The one real win today still lands, dates and all.
+  const real = { guesses: [row], finished: true, won: true,
+    stats: { ...stats, played: 6, wins: 4, currentStreak: 3, maxStreak: 3,
+      distribution: [0, 0, 4, 0, 0, 0],
+      lastPlayedKey: '2026-12-31', lastWinKey: '2026-12-31' } };
+  assert.equal(L.stateRegresses(
+    { guesses: [], finished: false, won: false, stats }, real), false);
+});
