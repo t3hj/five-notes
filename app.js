@@ -552,7 +552,18 @@
   } else if (state.guesses.length > 0) {
     say(`Welcome back — ${L.MAX_GUESSES - state.guesses.length} tries left today.`);
   }
-  if (state.firstVisit && typeof els.howDialog.showModal === 'function') {
+  // Where localStorage will not save (private mode, full), no
+  // save ever lands, so every reload read as a first visit and
+  // this dialog opened over the game again and again. The
+  // session remembers it was shown even when the save cannot;
+  // where session storage is blocked too, the dialog still
+  // shows rather than never teaching the game at all.
+  const seenHowThisSession = () => {
+    try { return window.sessionStorage.getItem('drydown:seen-how') === '1'; } catch { return false; }
+  };
+  if (state.firstVisit && !seenHowThisSession()
+    && typeof els.howDialog.showModal === 'function') {
+    try { window.sessionStorage.setItem('drydown:seen-how', '1'); } catch { /* shown anyway */ }
     els.howDialog.showModal();
   }
   window.setInterval(tick, 1000);

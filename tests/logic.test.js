@@ -1077,3 +1077,16 @@ test('an older save with no distribution keeps its wins across loads', () => {
   assert.equal(recorded.wins, 7);
   assert.deepEqual(L.sanitiseStats(recorded), recorded);
 });
+
+test('the how to play dialog does not greet every reload', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+  // Where localStorage will not save (private mode, full), no
+  // save ever lands, so every reload read as a first visit and
+  // the dialog opened over the game again and again. The
+  // session remembers it was shown even when the save cannot.
+  assert.match(app, /sessionStorage\.getItem\('drydown:seen-how'\)/);
+  assert.match(app, /sessionStorage\.setItem\('drydown:seen-how', '1'\)/);
+  assert.match(app, /state\.firstVisit && !seenHowThisSession\(\)/);
+});
