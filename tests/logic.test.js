@@ -101,7 +101,7 @@ test('share text has header, score and emoji grid, no spoilers', () => {
     won: true,
   });
   const lines = text.split('\n');
-  assert.equal(lines[0], 'Drydown No. 365 — 31 Dec 2026');
+  assert.equal(lines[0], 'Five Notes No. 365 — 31 Dec 2026');
   assert.equal(lines[1], '2/6');
   assert.equal(lines[2], '🟨🟨🟩🟩🟩');
   assert.equal(lines[3], '🟩🟩🟩🟩🟩');
@@ -117,10 +117,10 @@ test('share text marks a loss as X/6 and can carry a link', () => {
     answer,
     guesses,
     won: false,
-    url: 'https://example.github.io/drydown/',
+    url: 'https://example.github.io/five-notes/',
   });
   assert.match(text, /\nX\/6\n/);
-  assert.ok(text.endsWith('https://example.github.io/drydown/'));
+  assert.ok(text.endsWith('https://example.github.io/five-notes/'));
   assert.equal(text.split('\n').length, 9);
 });
 
@@ -290,7 +290,7 @@ test('share header number comes from the date, link must be a web link', () => {
     number: 999, dateKey: '2026-01-01', answer, guesses: [answer],
     url: 'javascript:alert(1)',
   });
-  assert.match(text, /^Drydown No\. 1 — 1 Jan 2026\n1\/6\n/);
+  assert.match(text, /^Five Notes No\. 1 — 1 Jan 2026\n1\/6\n/);
   assert.ok(!text.includes('javascript:'));
 });
 
@@ -301,7 +301,7 @@ test('share grid cannot invent a seventh guess or a second result', () => {
   assert.equal(seven.split('\n').filter((line) => line.includes('🟩')).length, 1);
   const injected = L.shareText({
     dateKey: '2026-12-31', answer, guesses: [answer],
-    url: 'https://x.example/\nDrydown No. 1 — fake\n1/6',
+    url: 'https://x.example/\nFive Notes No. 1 — fake\n1/6',
   });
   assert.ok(!injected.includes('fake'), injected);
   const spaced = L.shareText({ dateKey: '2026-12-31', answer, guesses: [answer], url: 'https://x.example/a b' });
@@ -313,11 +313,11 @@ test('share with a junk date or junk guesses still shares a grid', () => {
   assert.equal(L.prettyDate('2026-02-31'), '');
   assert.equal(L.prettyDate('junk'), '');
   const text = L.shareText({ dateKey: 'junk', answer, guesses: [answer] });
-  assert.ok(text.startsWith('Drydown\n1/6\n'), text);
+  assert.ok(text.startsWith('Five Notes\n1/6\n'), text);
   // An unfinished game has no result to share: no invented X/6.
-  assert.equal(L.shareText({ dateKey: '2026-12-31', answer, guesses: null }), 'Drydown No. 365 — 31 Dec 2026');
-  assert.equal(L.shareText({ dateKey: '2026-12-31', answer: null, guesses: [answer] }), 'Drydown No. 365 — 31 Dec 2026');
-  assert.equal(L.shareText(), 'Drydown');
+  assert.equal(L.shareText({ dateKey: '2026-12-31', answer, guesses: null }), 'Five Notes No. 365 — 31 Dec 2026');
+  assert.equal(L.shareText({ dateKey: '2026-12-31', answer: null, guesses: [answer] }), 'Five Notes No. 365 — 31 Dec 2026');
+  assert.equal(L.shareText(), 'Five Notes');
 });
 
 test('repaired stats cannot block a game that was never played', () => {
@@ -469,7 +469,7 @@ test('the service worker only touches its own caches and shell', () => {
   // apps' offline copies, and caching any same-origin GET let a
   // variant page overwrite a shell file.
   const sw = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'sw.js'), 'utf8');
-  assert.match(sw, /\/\^drydown-v\\d\+\$\/\.test\(k\)/);
+  assert.match(sw, /\/\^five-notes-v\\d\+\$\/\.test\(k\)/);
   assert.match(sw, /SHELL\.includes/);
   assert.match(sw, /cacheName: CACHE/);
   assert.ok(!/keys\.filter\(\(k\) => k !== CACHE\)/.test(sw));
@@ -545,7 +545,7 @@ test('a share link carries no invisible marks either', () => {
 test('a future puzzle has no number to share', () => {
   const answer = L.puzzleForDate('2026-01-01').answer;
   const shared = L.shareText({ dateKey: '2999-01-01', answer, guesses: [answer] });
-  assert.ok(shared.startsWith('Drydown\n1/6'), shared);
+  assert.ok(shared.startsWith('Five Notes\n1/6'), shared);
   assert.ok(!shared.includes('2999'), shared);
 });
 
@@ -579,11 +579,11 @@ test('recording today cannot outrun the calendar either', () => {
 test('an encoded invisible mark does not ride in a share link', () => {
   const answer = L.puzzleForDate('2026-12-31').answer;
   for (const url of [
-    'https://example.com/%E2%80%8Bdrydown',
+    'https://example.com/%E2%80%8Bfive-notes',
     'https://exam%E2%80%8Bple.com/',
     'https://example.com/%E2%80%AEevil',
     'https://example.com/%00',
-    'https://example.com/%0ADrydown',
+    'https://example.com/%0AFive Notes',
     'https://example.com/%zz',
   ]) {
     const shared = L.shareText({ dateKey: '2026-12-31', answer, guesses: [answer], url });
@@ -757,7 +757,7 @@ test('a variation selector does not ride in a share link either', () => {
 
 test('the service worker answers only inside its own scope', () => {
   // On the shared origin, a wider-scoped worker intercepting a
-  // sibling app's navigation would serve the Drydown shell
+  // sibling app's navigation would serve the Five Notes shell
   // offline where that app should have been.
   const sw = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'sw.js'), 'utf8');
   assert.match(sw, /pathname\.startsWith\(scopePath\)/);
@@ -767,7 +767,7 @@ test('a share link is a public address or no link at all', () => {
   const answer = L.puzzleForDate('2026-12-31').answer;
   const base = { dateKey: '2026-12-31', answer, guesses: [answer] };
   for (const url of [
-    'http://localhost:4173/', 'https://127.0.0.1:4173/drydown/',
+    'http://localhost:4173/', 'https://127.0.0.1:4173/five-notes/',
     'https://192.168.1.5/game', 'https://10.0.0.2/game',
     'https://[::1]/game', 'https://[fe80::1]/game',
     'https://[::ffff:127.0.0.1]/game', 'https://example.test/game',
@@ -775,8 +775,8 @@ test('a share link is a public address or no link at all', () => {
   ]) {
     assert.ok(!L.shareText({ ...base, url }).includes('http'), url);
   }
-  assert.ok(L.shareText({ ...base, url: 'https://t3hj.github.io/drydown/' })
-    .includes('https://t3hj.github.io/drydown/'));
+  assert.ok(L.shareText({ ...base, url: 'https://t3hj.github.io/five-notes/' })
+    .includes('https://t3hj.github.io/five-notes/'));
 });
 
 test('a finished game cannot flip its result in another tab', () => {
@@ -802,8 +802,8 @@ test('a reserved or documentation address is not a share link', () => {
   ]) {
     assert.ok(!L.shareText({ ...base, url }).includes('http'), url);
   }
-  assert.ok(L.shareText({ ...base, url: 'https://t3hj.github.io/drydown/' })
-    .includes('https://t3hj.github.io/drydown/'));
+  assert.ok(L.shareText({ ...base, url: 'https://t3hj.github.io/five-notes/' })
+    .includes('https://t3hj.github.io/five-notes/'));
 });
 
 test('the same played count cannot gain a streak in another tab', () => {
@@ -835,8 +835,8 @@ test('a special-use or embedded address is not a share link', () => {
   ]) {
     assert.ok(!L.shareText({ ...base, url }).includes('http'), url);
   }
-  assert.ok(L.shareText({ ...base, url: 'https://t3hj.github.io/drydown/' })
-    .includes('https://t3hj.github.io/drydown/'));
+  assert.ok(L.shareText({ ...base, url: 'https://t3hj.github.io/five-notes/' })
+    .includes('https://t3hj.github.io/five-notes/'));
   assert.ok(L.shareText({ ...base, url: 'https://[2606:4700:4700::1111]/game' })
     .includes('2606:4700'));
 });
@@ -852,8 +852,8 @@ test('a malformed host name is not a share link', () => {
   ]) {
     assert.ok(!L.shareText({ ...base, url }).includes('http'), url);
   }
-  assert.ok(L.shareText({ ...base, url: 'https://t3hj.github.io/drydown/' })
-    .includes('https://t3hj.github.io/drydown/'));
+  assert.ok(L.shareText({ ...base, url: 'https://t3hj.github.io/five-notes/' })
+    .includes('https://t3hj.github.io/five-notes/'));
 });
 
 test('one day cannot gain five wins in another tab', () => {
@@ -879,9 +879,9 @@ test('one day cannot gain five wins in another tab', () => {
 test('a share link on port zero is not a share link', () => {
   const answer = L.puzzleForDate('2026-12-31').answer;
   const base = { dateKey: '2026-12-31', answer, guesses: [answer] };
-  assert.ok(!L.shareText({ ...base, url: 'https://t3hj.github.io:0/drydown/' }).includes('http'));
-  assert.ok(L.shareText({ ...base, url: 'https://t3hj.github.io:443/drydown/' })
-    .includes('https://t3hj.github.io/drydown/'));
+  assert.ok(!L.shareText({ ...base, url: 'https://t3hj.github.io:0/five-notes/' }).includes('http'));
+  assert.ok(L.shareText({ ...base, url: 'https://t3hj.github.io:443/five-notes/' })
+    .includes('https://t3hj.github.io/five-notes/'));
 });
 
 test('the last win cannot move without a game in another tab', () => {
@@ -1048,8 +1048,8 @@ test('readme counts the tests and cache that exist', () => {
   const path = require('node:path');
   const readme = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
-  const cache = /const CACHE = '(drydown-v\d+)'/.exec(sw)[1];
-  // The readme said drydown-v29 while sw.js shipped v32, and
+  const cache = /const CACHE = '(five-notes-v\d+)'/.exec(sw)[1];
+  // The readme said five-notes-v29 while sw.js shipped v32, and
   // counted 75 tests after the 76th landed: the launch checklist
   // told the owner to bump a cache name that was already gone.
   assert.ok(readme.includes(`currently \`${cache}\``), cache);
@@ -1086,8 +1086,8 @@ test('the how to play dialog does not greet every reload', () => {
   // save ever lands, so every reload read as a first visit and
   // the dialog opened over the game again and again. The
   // session remembers it was shown even when the save cannot.
-  assert.match(app, /sessionStorage\.getItem\('drydown:seen-how'\)/);
-  assert.match(app, /sessionStorage\.setItem\('drydown:seen-how', '1'\)/);
+  assert.match(app, /sessionStorage\.getItem\('five-notes:seen-how'\)/);
+  assert.match(app, /sessionStorage\.setItem\('five-notes:seen-how', '1'\)/);
   assert.match(app, /state\.firstVisit && !seenHowThisSession\(\)/);
 });
 
@@ -1201,8 +1201,8 @@ test('the service worker answers only for its own shell files', () => {
   // Scope alone is not enough on the shared origin: a worker
   // registered at the root has every sibling app inside its
   // scope, so it intercepted their pages too and its offline
-  // fallback served the Drydown shell where a sibling should
-  // have been. Only the shell files are Drydown's to answer for.
+  // fallback served the Five Notes shell where a sibling should
+  // have been. Only the shell files are Five Notes's to answer for.
   const sw = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'sw.js'), 'utf8');
   const fetchHandler = sw.slice(sw.indexOf("addEventListener('fetch'"));
   assert.match(fetchHandler, /if \(!SHELL\.includes\(path === '' \? '\.' : path\)\) return;/);
@@ -1395,15 +1395,15 @@ test('a line separator does not ride in a share link either', () => {
   const answer = L.puzzleForDate('2026-12-31').answer;
   const base = { dateKey: '2026-12-31', answer, guesses: [answer] };
   for (const url of [
-    'https://example.com/drydown/%E2%80%A8',
-    'https://example.com/drydown/%E2%80%A9',
-    'https://example.com/drydown/%C2%85',
-    'https://example.com/drydown/%C2%9B',
+    'https://example.com/five-notes/%E2%80%A8',
+    'https://example.com/five-notes/%E2%80%A9',
+    'https://example.com/five-notes/%C2%85',
+    'https://example.com/five-notes/%C2%9B',
   ]) {
     assert.ok(!L.shareText({ ...base, url }).includes('example.com'), url);
   }
-  assert.ok(L.shareText({ ...base, url: 'https://example.com/drydown/' })
-    .endsWith('https://example.com/drydown/'));
+  assert.ok(L.shareText({ ...base, url: 'https://example.com/five-notes/' })
+    .endsWith('https://example.com/five-notes/'));
 });
 
 test('small text keeps AA contrast in every state', () => {
@@ -1884,15 +1884,15 @@ test('a session in the share link path does not travel', () => {
 
 test('the service worker deletes only its own versioned caches', () => {
   // Cache storage is shared by every app on the origin, and
-  // "drydown-" is a prefix another app can share: a sibling
-  // cache named drydown-journal-v1 was deleted on activate
-  // beside Drydown's own old versions. Only the versioned
+  // "five-notes-" is a prefix another app can share: a sibling
+  // cache named five-notes-journal-v1 was deleted on activate
+  // beside Five Notes's own old versions. Only the versioned
   // names this worker itself writes are its to delete.
   const fs = require('node:fs');
   const path = require('node:path');
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
-  assert.match(sw, /\/\^drydown-v\\d\+\$\/\.test\(k\)/);
-  assert.ok(!/startsWith\('drydown-'\)/.test(sw));
+  assert.match(sw, /\/\^five-notes-v\\d\+\$\/\.test\(k\)/);
+  assert.ok(!/startsWith\('five-notes-'\)/.test(sw));
 });
 
 test('an encoded slash does not hide a share credential', () => {
