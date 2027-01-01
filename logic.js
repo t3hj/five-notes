@@ -644,8 +644,20 @@ function sanitiseStats(value) {
   // no date either way.
   const dateKeyOf = (key) => {
     if (isDateKey(key)) return key;
-    const match = typeof key === 'string' && /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(key.trim());
+    if (typeof key !== 'string') return null;
+    // Year-first spellings cannot be misread, whichever
+    // separator or stamp another tool wrote them with:
+    // "2026/6/1", "2026.06.01", "20260601" and the date inside
+    // "2026-06-01T00:00:00Z" are that date. Day-first spellings
+    // can be misread, so they stay no date, as does a stamp
+    // whose time never existed.
+    const text = key.trim();
+    const match = /^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/.exec(text)
+      || /^(\d{4})(\d{2})(\d{2})$/.exec(text);
     if (!match) return null;
+    if (match[4] !== undefined
+      && (Number(match[4]) > 23 || Number(match[5]) > 59
+        || (match[6] !== undefined && Number(match[6]) > 59))) return null;
     const padded = `${match[1]}-${match[2].padStart(2, '0')}-${match[3].padStart(2, '0')}`;
     return isDateKey(padded) ? padded : null;
   };

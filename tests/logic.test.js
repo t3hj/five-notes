@@ -1531,3 +1531,27 @@ test('a note id carrying invisible marks is still that note', () => {
     assert.equal(repaired.won, true);
   }
 });
+
+test('a stats date in another unambiguous spelling is still that date', () => {
+  // Unpadded dashes folded, but a spreadsheet's "2026/6/1" and
+  // another tool's ISO stamp "2026-06-01T00:00:00Z" dropped as
+  // no date: the last-played day vanished and could be recorded
+  // twice. Year-first spellings cannot be misread; day-first
+  // ones can, so they stay no date.
+  for (const spelled of ['2026/6/1', '2026.06.01', '2026-06-01T00:00:00Z',
+    '2026-06-01 23:59:59', '20260601']) {
+    const stats = L.sanitiseStats({
+      played: 3, wins: 2, currentStreak: 2, maxStreak: 2,
+      lastPlayedKey: spelled, lastWinKey: spelled,
+      distribution: [0, 2, 0, 0, 0, 0],
+    });
+    assert.equal(stats.lastPlayedKey, '2026-06-01', spelled);
+    assert.equal(stats.currentStreak, 2, spelled);
+    assert.equal(L.recordResult(stats, '2026-06-01', true, 2).played, 3, spelled);
+  }
+  for (const junk of ['01/06/2026', '2026/2/31', '2026-06-01T25:00:00Z', '20261301']) {
+    assert.equal(
+      L.sanitiseStats({ played: 1, wins: 0, lastPlayedKey: junk }).lastPlayedKey,
+      null, junk);
+  }
+});
