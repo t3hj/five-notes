@@ -272,6 +272,45 @@ function noteStates(answer, guesses) {
 
 const SHARE_TILES = { exact: '🟩', present: '🟨', absent: '⬛' };
 
+/* A share link must be an address a stranger can open: a game
+ * played on localhost or a home-network address shared that
+ * private address with the grid, and nobody receiving it could
+ * open the game anyway. Reserved and bare intranet names are
+ * the same non-address. */
+function isPublicShareHost(hostname) {
+  const host = String(hostname || '').toLowerCase().replace(/\.$/, '');
+  if (!host || host === 'localhost' || host.endsWith('.localhost')
+    || /\.(?:local|internal|home\.arpa|onion|lan|home|corp|intranet|test|invalid|example|alt|localdomain)$/.test(host)) return false;
+  const v4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(host);
+  if (v4) {
+    const [a, b] = [Number(v4[1]), Number(v4[2])];
+    return !(a === 0 || a === 10 || a === 127 || a >= 224
+      || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31)
+      || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127)
+      || (a === 198 && (b === 18 || b === 19)));
+  }
+  if (host.startsWith('[')) {
+    const inner = host.slice(1, -1);
+    if (inner === '::1' || inner === '::') return false;
+    const first = parseInt(inner.split(':')[0] || '0', 16);
+    if ((first & 0xffc0) === 0xfe80 || (first & 0xfe00) === 0xfc00
+      || (first & 0xff00) === 0xff00) return false;
+    // An IPv4 address embedded in an IPv6 one is that address.
+    const mapped = /::(?:ffff:)?(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(inner);
+    if (mapped) return isPublicShareHost(mapped.slice(1).join('.'));
+    // The URL parser spells that embedding in hex groups instead:
+    // [::ffff:7f00:1] is 127.0.0.1 with no dotted quad to read.
+    const hexMapped = /^::(?:ffff:)?([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(inner)
+      || /^64:ff9b::([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(inner);
+    if (hexMapped) {
+      const hi = parseInt(hexMapped[1], 16); const lo = parseInt(hexMapped[2], 16);
+      return isPublicShareHost(`${hi >> 8}.${hi & 0xff}.${lo >> 8}.${lo & 0xff}`);
+    }
+    return true;
+  }
+  return host.includes('.');
+}
+
 function shareText({ number, dateKey, answer, guesses, url } = {}) {
   // Only real guesses share: seven rows shared a 7/6 that no game
   // allows, junk rows crashed the grid, and a win buried mid-list
@@ -346,7 +385,7 @@ function shareText({ number, dateKey, answer, guesses, url } = {}) {
       parsed.search = '';
       parsed.hash = '';
       const plain = parsed.toString();
-      if (!parsed.username && !parsed.password && plain.length <= 500) shareUrl = plain;
+      if (!parsed.username && !parsed.password && isPublicShareHost(parsed.hostname) && plain.length <= 500) shareUrl = plain;
     } catch { /* not a link after all */ }
   }
   if (shareUrl) lines.push(shareUrl);

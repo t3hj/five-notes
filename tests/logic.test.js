@@ -760,3 +760,19 @@ test('the service worker answers only inside its own scope', () => {
   const sw = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'sw.js'), 'utf8');
   assert.match(sw, /pathname\.startsWith\(scopePath\)/);
 });
+
+test('a share link is a public address or no link at all', () => {
+  const answer = L.puzzleForDate('2026-12-31').answer;
+  const base = { dateKey: '2026-12-31', answer, guesses: [answer] };
+  for (const url of [
+    'http://localhost:4173/', 'https://127.0.0.1:4173/drydown/',
+    'https://192.168.1.5/game', 'https://10.0.0.2/game',
+    'https://[::1]/game', 'https://[fe80::1]/game',
+    'https://[::ffff:127.0.0.1]/game', 'https://example.test/game',
+    'https://printer/game',
+  ]) {
+    assert.ok(!L.shareText({ ...base, url }).includes('http'), url);
+  }
+  assert.ok(L.shareText({ ...base, url: 'https://t3hj.github.io/drydown/' })
+    .includes('https://t3hj.github.io/drydown/'));
+});
