@@ -709,7 +709,7 @@ test('a stale tab save does not un-finish the game', () => {
     finished,
   ), false);
   const app = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'app.js'), 'utf8');
-  assert.match(app, /if \(L\.stateRegresses\(state, next\)\) return;/);
+  assert.match(app, /if \(L\.stateRegresses\(state, next, puzzle\.dateKey\)\) return;/);
 });
 
 test('a stale tab save does not hand the streak back', () => {
@@ -1340,4 +1340,41 @@ test('a clock set backwards keeps its stats across reloads', () => {
   const recorded = L.recordResult(future, today, true, 1);
   assert.equal(recorded.played, L.puzzleNumber(today));
   assert.equal(recorded.countsThroughKey, null);
+});
+
+test('another tab cannot date its result days ahead', () => {
+  // Both tabs share one clock: a finish arriving with its
+  // last-played day six days ahead kept a streak alive on a
+  // future win and refused every real result until then.
+  const row = ['fig', 'rose', 'iris', 'coffee', 'amber'];
+  const stats = {
+    played: 10, wins: 5, currentStreak: 3, maxStreak: 5,
+    lastPlayedKey: '2026-12-31', lastWinKey: '2026-12-31',
+    distribution: [1, 1, 1, 1, 1, 0],
+  };
+  const current = { guesses: [row], finished: false, won: false, stats };
+  const futureLoss = {
+    guesses: [row], finished: true, won: false,
+    stats: { ...stats, played: 11, currentStreak: 0, lastPlayedKey: '2027-01-06' },
+  };
+  assert.equal(L.stateRegresses(current, futureLoss, '2027-01-01'), true);
+  const yesterdayLoss = {
+    guesses: [row], finished: true, won: false,
+    stats: { ...stats, played: 11, currentStreak: 0 },
+  };
+  assert.equal(L.stateRegresses(current, yesterdayLoss, '2027-01-01'), true,
+    'a game recorded today is dated today');
+  const honestLoss = {
+    guesses: [row], finished: true, won: false,
+    stats: { ...stats, played: 11, currentStreak: 0, lastPlayedKey: '2027-01-01' },
+  };
+  assert.equal(L.stateRegresses(current, honestLoss, '2027-01-01'), false);
+  // A future date already standing here (clock moved backwards
+  // after it was recorded) is not the other tab's doing.
+  const futureStats = { ...stats, lastPlayedKey: '2027-01-06', lastWinKey: '2027-01-06' };
+  assert.equal(L.stateRegresses(
+    { guesses: [row], finished: false, won: false, stats: futureStats },
+    { guesses: [row, row], finished: false, won: false, stats: futureStats },
+    '2027-01-01',
+  ), false);
 });

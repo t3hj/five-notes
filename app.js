@@ -584,7 +584,7 @@
     // A stale tab's save must not un-finish this tab's game: it
     // wrote over the newer save in storage, but this tab still
     // holds the real one and its next save restores it.
-    if (L.stateRegresses(state, next)) return;
+    if (L.stateRegresses(state, next, puzzle.dateKey)) return;
     if (JSON.stringify(next.guesses) === JSON.stringify(state.guesses)
       && JSON.stringify(next.stats) === JSON.stringify(state.stats)) return;
     // Adopting a finish rebuilds the palette disabled and hides

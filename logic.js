@@ -796,7 +796,7 @@ function liveStreak(stats, todayKey) {
  * back. Divergent rows (two tabs guessing different first rows)
  * are the same stale write wearing the same length.
  */
-function stateRegresses(current, next) {
+function stateRegresses(current, next, todayKey) {
   if (!current || !next || !Array.isArray(current.guesses) || !Array.isArray(next.guesses)) {
     return false;
   }
@@ -935,6 +935,20 @@ function stateRegresses(current, next) {
   }
   if (playedGrowth === 1 && !next.won && count(next, 'currentStreak') !== 0) {
     return true;
+  }
+  // Both tabs share one clock and one puzzle day, so a result
+  // recorded in the other tab is dated today: a last-played day
+  // jumping six days ahead was adopted, kept a streak alive on
+  // a future win, and then refused every real result until
+  // that day arrived. A future date already standing in this
+  // tab (the clock moved backwards after it was recorded) is
+  // not the other tab's doing and stands.
+  if (isDateKey(todayKey)) {
+    for (const key of ['lastPlayedKey', 'lastWinKey']) {
+      if (day(next, key) && day(next, key) > todayKey
+        && day(next, key) !== day(current, key)) return true;
+    }
+    if (playedGrowth === 1 && day(next, 'lastPlayedKey') !== todayKey) return true;
   }
   return false;
 }
