@@ -1,8 +1,8 @@
 'use strict';
 
 (function () {
-  const L = window.DrydownLogic;
-  const STORAGE_KEY = 'drydown:v1';
+  const L = window.FiveNotesLogic;
+  const STORAGE_KEY = 'five-notes:v1';
   const KEYS = ['Q', 'W', 'E', 'R', 'T', 'Y', 'A', 'S', 'D', 'F', 'G', 'H'];
   const WIN_LINES = [
     'First sniff. Remarkable.',
@@ -416,7 +416,7 @@
     // must not fall through to copying behind the player's back.
     if (typeof navigator.share === 'function') {
       try {
-        await navigator.share({ title: 'Drydown', text });
+        await navigator.share({ title: 'Five Notes', text });
         if (stillCurrent()) say('Shared — see if anyone beats it.');
         return;
       } catch (err) {
@@ -673,11 +673,11 @@
   // where session storage is blocked too, the dialog still
   // shows rather than never teaching the game at all.
   const seenHowThisSession = () => {
-    try { return window.sessionStorage.getItem('drydown:seen-how') === '1'; } catch { return false; }
+    try { return window.sessionStorage.getItem('five-notes:seen-how') === '1'; } catch { return false; }
   };
   if (state.firstVisit && !seenHowThisSession()
     && typeof els.howDialog.showModal === 'function') {
-    try { window.sessionStorage.setItem('drydown:seen-how', '1'); } catch { /* shown anyway */ }
+    try { window.sessionStorage.setItem('five-notes:seen-how', '1'); } catch { /* shown anyway */ }
     howAutoOpened = true;
     els.howDialog.showModal();
   }

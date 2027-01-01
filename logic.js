@@ -1,9 +1,9 @@
 'use strict';
 
 /*
- * Drydown core logic.
+ * Five Notes core logic.
  * Pure functions only: no DOM, no storage, no network.
- * The same file runs in the browser (window.DrydownLogic)
+ * The same file runs in the browser (window.FiveNotesLogic)
  * and in Node for the tests (module.exports).
  */
 
@@ -25,7 +25,7 @@ const NOTES = [
 const NOTE_BY_ID = Object.fromEntries(NOTES.map((n) => [n.id, n]));
 const ANSWER_LENGTH = 5;
 const MAX_GUESSES = 6;
-const EPOCH_KEY = '2026-01-01'; // Drydown No. 1
+const EPOCH_KEY = '2026-01-01'; // Five Notes No. 1
 
 /* ---------- dates (Europe/London) ---------- */
 
@@ -141,7 +141,7 @@ function puzzleForDate(key) {
   // to 2025 the fallback itself predates No. 1 and the header
   // printed "No. -6" for a puzzle the stats refuse to count.
   if (key < EPOCH_KEY) key = EPOCH_KEY;
-  const rand = mulberry32(hashString(`drydown:${key}`));
+  const rand = mulberry32(hashString(`five-notes:${key}`));
   const pool = NOTES.map((n) => n.id);
   // Fisher-Yates with the seeded generator.
   for (let i = pool.length - 1; i > 0; i -= 1) {
@@ -425,8 +425,8 @@ function shareText({ number, dateKey, answer, guesses, url } = {}) {
   const dated = datedAnswer;
   const shownNumber = dated ? puzzleNumber(dateKey) : number;
   const header = dated
-    ? `Drydown No. ${shownNumber} — ${prettyDate(dateKey)}`
-    : 'Drydown';
+    ? `Five Notes No. ${shownNumber} — ${prettyDate(dateKey)}`
+    : 'Five Notes';
   const lines = repaired.finished ? [header, score, grid] : [header];
   // A link with a newline in it is two lines: the second one could
   // fake a whole other result under the real grid. A link carrying
@@ -1262,5 +1262,5 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = api;
 }
 if (typeof window !== 'undefined') {
-  window.DrydownLogic = api;
+  window.FiveNotesLogic = api;
 }
