@@ -736,6 +736,8 @@ test('a junk save does not suppress the how to play dialog', () => {
   const path = require('node:path');
   const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
   assert.match(app, /firstVisit: !usable \|\| !L\.isDateKey\(usable\.dateKey\)/);
+  assert.match(app, /usable\.dateKey < L\.EPOCH_KEY/);
+  assert.match(app, /L\.diffDays\(todayKey, usable\.dateKey\) > 7/);
 });
 
 test('a variation selector does not ride in a share link either', () => {

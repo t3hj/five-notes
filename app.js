@@ -70,8 +70,11 @@
       stats,
       // A save with no real date in it is not a returning player:
       // junk in storage suppressed the how-to-play dialog for
-      // someone who had never seen the game.
-      firstVisit: !usable || !L.isDateKey(usable.dateKey),
+      // someone who had never seen the game. A date before No. 1
+      // or years ahead is the same junk wearing a real date.
+      firstVisit: !usable || !L.isDateKey(usable.dateKey)
+        || usable.dateKey < L.EPOCH_KEY
+        || L.diffDays(todayKey, usable.dateKey) > 7,
     };
   }
 
