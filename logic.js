@@ -494,6 +494,7 @@ function recordResult(stats, dateKey, won, guessCount) {
   // real game until the far-future repair noticed.
   if (diffDays(londonDateKey(), dateKey) > 7) return stats;
   if (typeof won !== 'boolean') return stats;
+  guessCount = countOf(guessCount) || guessCount;
   if (won && !(Number.isInteger(guessCount) && guessCount >= 1 && guessCount <= MAX_GUESSES)) {
     return stats;
   }
@@ -604,10 +605,21 @@ function sanitiseGuesses(value, answer) {
   return { guesses, finished: won || guesses.length >= MAX_GUESSES, won };
 }
 
+/* A count written as plain integer text ("5") is the same
+ * count in quotes: a hand-written or other-tool save read
+ * every count as zero, and the startup save overwrote the
+ * real record with the wiped one. Words and fractions are
+ * not counts. */
+function countOf(n) {
+  if (Number.isInteger(n) && n > 0) return n;
+  if (typeof n === 'string' && /^[0-9]+$/.test(n.trim())) return Number(n.trim());
+  return 0;
+}
+
 function sanitiseStats(value) {
   const stats = emptyStats();
   if (!value || typeof value !== 'object' || Array.isArray(value)) return stats;
-  const count = (n) => (Number.isInteger(n) && n > 0 ? n : 0);
+  const count = countOf;
   stats.played = count(value.played);
   stats.wins = Math.min(count(value.wins), stats.played);
   stats.currentStreak = Math.min(count(value.currentStreak), stats.wins);
@@ -770,8 +782,8 @@ function sanitiseStats(value) {
  * 199 wins from 200 is not 100%, and one win from 201 is not
  * 0% — only a clean sweep prints 100 and only no wins prints 0. */
 function winPercent(stats) {
-  const played = stats && Number.isInteger(stats.played) ? stats.played : 0;
-  const wins = stats && Number.isInteger(stats.wins) ? stats.wins : 0;
+  const played = stats ? countOf(stats.played) : 0;
+  const wins = stats ? countOf(stats.wins) : 0;
   if (played <= 0 || wins <= 0) return 0;
   if (wins >= played) return 100;
   return Math.min(99, Math.max(1, Math.round((wins / played) * 100)));

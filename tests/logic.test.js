@@ -1436,3 +1436,26 @@ test('small text keeps AA contrast in every state', () => {
   }
   assert.match(css, /\.note-btn--present \.note-btn-meta \{ color: #fff; \}/);
 });
+
+test('stats counts in quotes are still the record', () => {
+  // A save written by hand or another tool carries "5" where
+  // this game writes 5: every count read as zero and the
+  // startup save then overwrote the real record with the
+  // wiped one. Plain integer text is the same count; words,
+  // fractions and booleans still record nothing.
+  const stats = L.sanitiseStats({
+    played: '5', wins: '3', currentStreak: '2', maxStreak: '2',
+    lastPlayedKey: '2026-12-31', lastWinKey: '2026-12-31',
+    distribution: ['1', '1', '1', 0, 0, 0],
+  });
+  assert.equal(stats.played, 5);
+  assert.equal(stats.wins, 3);
+  assert.equal(stats.currentStreak, 2);
+  assert.deepEqual(stats.distribution, [1, 1, 1, 0, 0, 0]);
+  assert.equal(L.sanitiseStats({ played: 'five', wins: 2.5 }).played, 0);
+  const recorded = L.recordResult(L.emptyStats(), '2026-12-31', true, '3');
+  assert.equal(recorded.played, 1);
+  assert.equal(recorded.wins, 1);
+  assert.equal(recorded.distribution[2], 1);
+  assert.equal(L.winPercent({ played: '10', wins: '5' }), 50);
+});
