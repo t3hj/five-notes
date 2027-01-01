@@ -2,7 +2,7 @@
 
 /* Drydown offline support: cache the app shell, serve it stale-while-revalidate. */
 
-const CACHE = 'drydown-v89';
+const CACHE = 'drydown-v90';
 const SHELL = [
   '.',
   'index.html',
@@ -23,11 +23,35 @@ const CORE = ['index.html', 'styles.css', 'logic.js', 'app.js'];
 // index.html: 200, unredirected, text/html. Cached as the
 // script, it passes the core check and the offline game
 // cannot run. HTML is only the shell's own pages; any other
-// shell file answered as HTML is that fallback page.
-function htmlForShellFile(path, response) {
-  if (path === '.' || path.endsWith('.html')) return false;
-  const type = response.headers && response.headers.get('content-type');
-  return /text\/html/i.test(type || '');
+// shell file answered as HTML is that fallback page. An API
+// fallback answers the same script as application/json, and
+// a wrong image type is not the icon either: a shell file
+// answered as something it is not is a fallback, whatever
+// the type. No type at all is left alone — some plain hosts
+// send none — and text/plain is how those hosts spell every
+// text file they serve.
+function shellTypeMismatch(path, response) {
+  const type = ((response.headers
+    && response.headers.get('content-type')) || '')
+    .split(';')[0].trim().toLowerCase();
+  if (!type) return false;
+  const expected = path === '.' || path.endsWith('.html')
+    ? ['text/html', 'application/xhtml+xml', 'text/plain']
+    : path.endsWith('.css') ? ['text/css', 'text/plain']
+    : path.endsWith('.js')
+      ? ['text/javascript', 'application/javascript',
+        'application/x-javascript', 'text/ecmascript',
+        'application/ecmascript', 'text/plain']
+    : path.endsWith('.webmanifest')
+      ? ['application/manifest+json', 'application/json',
+        'application/octet-stream', 'text/plain']
+    : path.endsWith('.svg')
+      ? ['image/svg+xml', 'application/xml', 'text/xml',
+        'text/plain']
+    : path.endsWith('.png')
+      ? ['image/png', 'image/x-png', 'application/octet-stream']
+    : null;
+  return expected !== null && !expected.includes(type);
 }
 
 self.addEventListener('install', (event) => {
@@ -51,7 +75,7 @@ self.addEventListener('install', (event) => {
         await Promise.allSettled(SHELL.map(async (path) => {
           const response = await fetch(path);
           if (response.ok && !response.redirected
-            && !htmlForShellFile(path, response)) {
+            && !shellTypeMismatch(path, response)) {
             await cache.put(path, response);
           }
         }));
@@ -109,7 +133,7 @@ self.addEventListener('fetch', (event) => {
           // Only a plain, unredirected shell answer is cached;
           // the variant still serves the visit that asked.
           if (response.ok && !response.redirected && !new URL(request.url).search
-            && !htmlForShellFile(path === '' ? '.' : path, response)) {
+            && !shellTypeMismatch(path === '' ? '.' : path, response)) {
             const copy = response.clone();
             // Cache under the plain path: a shared link's tracking
             // query used to mint a fresh cache entry per visit.

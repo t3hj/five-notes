@@ -2241,10 +2241,70 @@ test('an html fallback page does not install as a shell file', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
-  assert.match(sw, /htmlForShellFile/);
-  assert.match(sw, /text\\\/html/);
+  assert.match(sw, /shellTypeMismatch/);
+  assert.match(sw, /text\/html/);
   const install = sw.slice(sw.indexOf("addEventListener('install'"), sw.indexOf("addEventListener('activate'"));
-  assert.match(install, /!htmlForShellFile\(path, response\)/);
+  assert.match(install, /!shellTypeMismatch\(path, response\)/);
   const fetchHandler = sw.slice(sw.indexOf("addEventListener('fetch'"));
-  assert.match(fetchHandler, /!htmlForShellFile\(path === '' \? '\.' : path, response\)/);
+  assert.match(fetchHandler, /!shellTypeMismatch\(path === '' \? '\.' : path, response\)/);
+});
+
+test('a json fallback does not install as the game either', async () => {
+  // The HTML fallback is refused, but an API fallback answers
+  // logic.js itself as application/json: 200, unredirected.
+  // Install cached that answer as the script, the core check
+  // saw a response and passed, and the offline game could not
+  // run. A shell file answered as something it is not is a
+  // fallback, whatever the type; the real types still install.
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const vm = require('node:vm');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  const installWith = async (scriptType) => {
+    const handlers = {};
+    const store = new Map();
+    const cache = {
+      put: async (key, value) => store.set(String(key), value),
+      match: async (key) => store.get(String(key)),
+    };
+    const types = {
+      '.': 'text/html', 'index.html': 'text/html',
+      'styles.css': 'text/css', 'logic.js': scriptType,
+      'app.js': 'text/javascript',
+      'manifest.webmanifest': 'application/manifest+json',
+      'icons/icon.svg': 'image/svg+xml',
+      'icons/icon-192.png': 'image/png',
+      'icons/icon-512.png': 'image/png',
+    };
+    const self = {
+      addEventListener: (name, fn) => { handlers[name] = fn; },
+      skipWaiting: async () => {},
+      clients: { claim: async () => {} },
+      registration: { scope: 'https://example.org/game/' },
+      location: { origin: 'https://example.org' },
+    };
+    const caches = {
+      open: async () => cache,
+      keys: async () => [],
+      delete: async () => true,
+      match: async (key) => store.get(String(key)),
+    };
+    const fetch = async (file) => ({
+      ok: true, redirected: false,
+      headers: { get: () => types[file] },
+      clone() { return this; },
+    });
+    vm.runInNewContext(sw, { self, caches, fetch, URL, console });
+    let installed;
+    handlers.install({ waitUntil: (promise) => { installed = promise; } });
+    await installed;
+    return store;
+  };
+  await assert.rejects(installWith('application/json'),
+    /core shell incomplete/);
+  await assert.rejects(installWith('text/html'),
+    /core shell incomplete/);
+  const store = await installWith('text/javascript; charset=utf-8');
+  assert.ok(store.has('logic.js'));
+  assert.ok(store.has('index.html'));
 });
