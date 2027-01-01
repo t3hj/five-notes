@@ -967,3 +967,20 @@ test('a loss cannot gain a win in another tab', () => {
     stats: { ...stats, played: 6, currentStreak: 0, lastPlayedKey: '2026-12-31' } };
   assert.equal(L.stateRegresses(current, loss), false);
 });
+
+test('how to play shows a worked example and a way in', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const page = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  // A first-time player met three abstract swatches and a lone
+  // close cross; the dialog now reads one example guess back in
+  // words and ends with a Start button, not just an exit.
+  assert.match(page, /One guess, read back:/);
+  assert.match(page, /example-tile--exact[^>]*><span aria-hidden="true">✓<\/span>Bergamot/);
+  assert.match(page, /Bergamot is exactly right\. Rose and Vanilla belong somewhere else/);
+  assert.match(page, /<button class="btn btn--primary dialog-start" type="submit">Start playing<\/button>/);
+  // The example must only use notes the palette actually offers.
+  for (const name of ['Bergamot', 'Rose', 'Musk', 'Cedar', 'Vanilla']) {
+    assert.ok(L.NOTES.some((n) => n.name === name), `example note exists: ${name}`);
+  }
+});

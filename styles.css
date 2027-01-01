@@ -315,6 +315,18 @@ h1 {
 .swatch--exact { background: var(--exact); }
 .swatch--present { background: var(--present); }
 .swatch--absent { background: var(--absent); color: var(--muted); }
+.example-label { margin-bottom: 8px; font-size: 12px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--gold); }
+.example-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.example-tile {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 8px 2px; border-radius: 10px; border: 1px solid var(--line-soft);
+  font-size: 11px; font-weight: 600; text-align: center; overflow-wrap: anywhere;
+}
+.example-tile--exact { background: var(--exact); border-color: var(--exact-edge); color: #f4fbf2; }
+.example-tile--present { background: var(--present); border-color: var(--present-edge); color: #fff8e6; }
+.example-tile--absent { background: var(--absent); border-color: var(--absent); color: var(--muted); }
+.example-note { font-size: 14px; }
+.dialog-start { width: 100%; margin-top: 8px; }
 kbd {
   font-family: var(--sans); font-size: 12px;
   border: 1px solid var(--line); border-bottom-width: 2px;
