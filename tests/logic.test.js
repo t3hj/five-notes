@@ -803,3 +803,17 @@ test('a reserved or documentation address is not a share link', () => {
   assert.ok(L.shareText({ ...base, url: 'https://t3hj.github.io/drydown/' })
     .includes('https://t3hj.github.io/drydown/'));
 });
+
+test('the same played count cannot gain a streak in another tab', () => {
+  const row = ['rose', 'fig', 'iris', 'musk', 'amber'];
+  const stats = { played: 5, wins: 5, currentStreak: 1, maxStreak: 2,
+    distribution: [0, 0, 5, 0, 0, 0], lastPlayedKey: '2026-12-31', lastWinKey: '2026-12-31' };
+  const current = { guesses: [row], finished: true, won: true, stats };
+  const inflated = { guesses: [row], finished: true, won: true,
+    stats: { ...stats, currentStreak: 5, maxStreak: 5 } };
+  assert.equal(L.stateRegresses(current, inflated), true);
+  const bucketMoved = { guesses: [row], finished: true, won: true,
+    stats: { ...stats, distribution: [5, 0, 0, 0, 0, 0] } };
+  assert.equal(L.stateRegresses(current, bucketMoved), true);
+  assert.equal(L.stateRegresses(current, current), false);
+});

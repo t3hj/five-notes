@@ -697,6 +697,14 @@ function stateRegresses(current, next) {
   // a stale tab handing the record back.
   if (count(next, 'played') === count(current, 'played')
     && count(next, 'currentStreak') < count(current, 'currentStreak')) return true;
+  // The same count cannot gain either: only a recorded game moves
+  // wins or a streak, and recording one grows played. The same
+  // rows arriving with a longer streak (or an extra win) at the
+  // same played count printed a record nobody earned.
+  if (count(next, 'played') === count(current, 'played')
+    && (count(next, 'wins') !== count(current, 'wins')
+      || count(next, 'currentStreak') !== count(current, 'currentStreak')
+      || count(next, 'maxStreak') !== count(current, 'maxStreak'))) return true;
   // Win buckets only ever fill: a bucket that emptied, or a last
   // played/won day that moved backwards, is the same stale write
   // wearing the same totals.
@@ -704,6 +712,8 @@ function stateRegresses(current, next) {
     && Number.isInteger(state.stats.distribution[i]) ? state.stats.distribution[i] : 0);
   for (let i = 0; i < MAX_GUESSES; i += 1) {
     if (bucket(next, i) < bucket(current, i)) return true;
+    if (count(next, 'played') === count(current, 'played')
+      && bucket(next, i) !== bucket(current, i)) return true;
   }
   const day = (state, key) => (state.stats && isDateKey(state.stats[key])
     ? state.stats[key] : null);
