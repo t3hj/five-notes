@@ -590,9 +590,14 @@ function sanitiseGuesses(value, answer) {
   if (!Array.isArray(value) || !isRealAnswer(answer)) {
     return { guesses, finished: false, won: false };
   }
-  for (const guess of value) {
+  for (const rawGuess of value) {
     if (guesses.length >= MAX_GUESSES) break;
-    if (!Array.isArray(guess) || guess.length !== ANSWER_LENGTH) continue;
+    if (!Array.isArray(rawGuess) || rawGuess.length !== ANSWER_LENGTH) continue;
+    // A note id spelled with capitals or padding is that note:
+    // a hand-written save read as unknown notes and the
+    // finished game repaired to no guesses, reopening the day.
+    const guess = rawGuess.map((id) => (typeof id === 'string'
+      ? id.normalize('NFKC').trim().toLowerCase() : id));
     if (!guess.every((id) => Object.hasOwn(NOTE_BY_ID, id))) continue;
     // The game itself refuses a repeated guess, so a save carrying
     // the same row six times is edited data, not a finished loss:

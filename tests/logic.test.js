@@ -1480,3 +1480,17 @@ test('typing with an input method does not play notes', () => {
   const page = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'index.html'), 'utf8');
   assert.match(page, /id="answerChips" role="group" aria-label=/);
 });
+
+test('a note id spelled with capitals is still that note', () => {
+  // A hand-written or other-tool save spelling ids "Rose" or
+  // padded read as unknown notes: the finished game repaired
+  // to no guesses at all and the day reopened.
+  const answer = L.puzzleForDate('2026-06-01').answer;
+  const respelled = answer.map((id) => ` ${id[0].toUpperCase()}${id.slice(1)} `);
+  const repaired = L.sanitiseGuesses([respelled], answer);
+  assert.deepEqual(repaired.guesses, [answer]);
+  assert.equal(repaired.finished, true);
+  assert.equal(repaired.won, true);
+  // The same row respelled is still the same row twice.
+  assert.equal(L.sanitiseGuesses([answer, respelled], answer).guesses.length, 1);
+});
