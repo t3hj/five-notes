@@ -384,6 +384,15 @@
       state = loadState(puzzle.dateKey);
       saveState();
       current = [];
+      // Yesterday's leftovers must not greet today's finish: the
+      // share box kept its old grid unhidden inside the result
+      // section, so solving today revealed yesterday's share text
+      // before Share was ever pressed, and an open stats dialog
+      // kept printing yesterday's streak as today's.
+      els.shareFallback.hidden = true;
+      els.shareFallback.value = '';
+      els.share.textContent = 'Share result';
+      if (els.statsDialog.open) renderStats();
       say('A new profile has arrived.');
       renderAll();
       return;

@@ -469,6 +469,15 @@ test('the service worker only touches its own caches and shell', () => {
   assert.match(sw, /event\.waitUntil\(network/);
 });
 
+test('midnight clears yesterday\'s share box and stats', () => {
+  // The share fallback lives inside the result section: left
+  // unhidden with yesterday's grid, it reappeared the moment
+  // today's game finished, before Share was pressed.
+  const app = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'app.js'), 'utf8');
+  assert.match(app, /shareFallback\.hidden = true;\s+els\.shareFallback\.value = '';/);
+  assert.match(app, /if \(els\.statsDialog\.open\) renderStats\(\);/);
+});
+
 test('a share link carries no token in its query or fragment', () => {
   const answer = L.puzzleForDate('2026-01-01').answer;
   const base = { dateKey: '2026-01-01', answer, guesses: [answer] };
