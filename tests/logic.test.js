@@ -1570,3 +1570,24 @@ test('a count in fullwidth digits is still that count', () => {
   assert.equal(stats.currentStreak, 2);
   assert.equal(L.recordResult(L.emptyStats(), '2026-06-01', true, '２').wins, 1);
 });
+
+test('a count in another digit script is still that count', () => {
+  // Fullwidth folded, but Arabic-Indic and Devanagari digits
+  // are not compatibility spellings: a count written "٥" read
+  // as zero and the startup save wiped the whole record, the
+  // same wipe fullwidth caused before it folded. An invisible
+  // mark inside the count did the same.
+  const stats = L.sanitiseStats({
+    played: '٥', wins: '३', currentStreak: '٢', maxStreak: '२',
+    lastPlayedKey: '2026-06-01', lastWinKey: '2026-06-01',
+    distribution: ['٠', '٣', '٠', '٠', '٠', '٠'],
+  });
+  assert.equal(stats.played, 5);
+  assert.equal(stats.wins, 3);
+  assert.equal(stats.currentStreak, 2);
+  assert.equal(L.sanitiseStats({ played: '5\u200b', wins: 0 }).played, 5);
+  assert.equal(L.recordResult(L.emptyStats(), '2026-06-01', true, '٣').wins, 1);
+  // Words and fractions are still not counts.
+  assert.equal(L.sanitiseStats({ played: 'five', wins: 0 }).played, 0);
+  assert.equal(L.sanitiseStats({ played: '5.0', wins: 0 }).played, 0);
+});
