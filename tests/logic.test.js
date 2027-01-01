@@ -2009,3 +2009,19 @@ test('the key badge stays readable on a scored note', () => {
   assert.match(css, /\.note-btn--exact \.note-btn-key[^{]*\{[^}]*color:\s*#fff/);
   assert.match(css, /\.note-btn--present \.note-btn-key/);
 });
+
+test('a repeated message is announced again', () => {
+  // Pressing Guess twice on the same duplicate profile, or
+  // tapping a sixth note twice, set the live region to the
+  // text it already held: a screen reader announced nothing
+  // the second time, and the shake was the only signal. The
+  // message clears and lands again so it is heard each time,
+  // and a newer message still wins over a pending repeat.
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+  assert.match(app, /els\.message\.textContent === text/);
+  assert.match(app, /els\.message\.textContent = ''/);
+  assert.match(app, /requestAnimationFrame/);
+  assert.match(app, /sayRun/);
+});

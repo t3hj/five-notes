@@ -243,9 +243,25 @@
     renderControls();
   }
 
+  let sayRun = 0;
   function say(text, warn = false) {
-    els.message.textContent = text;
     els.message.classList.toggle('message--warn', warn);
+    // The same message twice is still a message: setting the
+    // live region to the text it already holds announced
+    // nothing the second time, so a repeated warning (the
+    // duplicate profile, the sixth note) was a shake and
+    // silence. It clears and lands again next frame; a newer
+    // message in between still wins over the pending repeat.
+    if (els.message.textContent === text) {
+      const run = ++sayRun;
+      els.message.textContent = '';
+      window.requestAnimationFrame(() => {
+        if (run === sayRun) els.message.textContent = text;
+      });
+    } else {
+      sayRun += 1;
+      els.message.textContent = text;
+    }
   }
 
   /* ---------- play ---------- */
