@@ -660,3 +660,13 @@ test('a dated share scores only against that day puzzle', () => {
   const honest = L.shareText({ dateKey: today, answer: real, guesses: [real] });
   assert.ok(honest.includes('1/6'), honest);
 });
+
+test('a browser that will not save says so', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+  const page = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.match(app, /els\.storageNote\.hidden = false;/);
+  assert.match(page, /id="storageNote"[^>]*hidden/);
+  assert.match(page, /will not survive a reload/);
+});

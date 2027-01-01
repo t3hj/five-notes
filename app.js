@@ -21,6 +21,7 @@
     board: $('board'),
     palette: $('palette'),
     message: $('message'),
+    storageNote: $('storageNote'),
     clear: $('clearBtn'),
     del: $('deleteBtn'),
     guess: $('guessBtn'),
@@ -80,8 +81,15 @@
         won: state.won,
         stats: state.stats,
       }));
+      els.storageNote.hidden = true;
+      return true;
     } catch (err) {
-      /* Storage unavailable (private mode): the game still plays. */
+      // Storage unavailable (private mode, full): the game still
+      // plays, but guesses and stats die with the tab. Playing on
+      // in silence let a streak vanish on reload with no warning
+      // it was never being kept.
+      els.storageNote.hidden = false;
+      return false;
     }
   }
 
