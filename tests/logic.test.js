@@ -992,3 +992,15 @@ test('the guess button names the try being spent', () => {
   assert.match(app, /Guess \$\{state\.guesses\.length \+ 1\} of \$\{L\.MAX_GUESSES\}/);
   assert.match(app, /'Done for today'/);
 });
+
+test('palette marks and the share box keep their styles', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'styles.css'), 'utf8');
+  // A stray quote before a selector makes the browser drop the
+  // whole rule: the exact/present mark on palette buttons and
+  // the copy-by-hand share box rendered unstyled.
+  assert.doesNotMatch(css, /^"/m);
+  assert.match(css, /^\.note-btn-mark \{/m);
+  assert.match(css, /^\.share-fallback \{/m);
+});

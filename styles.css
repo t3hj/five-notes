@@ -212,7 +212,7 @@ h1 {
   border: 1px solid var(--line-soft); border-bottom-width: 2px;
   border-radius: 4px; padding: 0 4px; line-height: 1.5;
 }
-".note-btn-mark { position: absolute; right: 9px; bottom: 7px; font-size: 12px; opacity: 0.95; }
+.note-btn-mark { position: absolute; right: 9px; bottom: 7px; font-size: 12px; opacity: 0.95; }
 .result h2:focus { outline: none; }
 .note-btn--exact { background: var(--exact); border-color: var(--exact-edge); color: #f4fbf2; }
 .note-btn--exact .note-btn-meta, .note-btn--present .note-btn-meta { color: rgba(255,255,255,0.75); }
@@ -265,7 +265,7 @@ h1 {
 }
 .chip-dot { width: 8px; height: 8px; border-radius: 50%; }
 .result-actions { display: flex; gap: 8px; max-width: 380px; margin: 0 auto; }
-".share-fallback {
+.share-fallback {
   width: 100%; min-height: 132px; margin-top: 16px; padding: 12px;
   border: 1px solid var(--line); border-radius: 12px;
   background: var(--bg); color: var(--cream);
