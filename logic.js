@@ -774,6 +774,16 @@ function stateRegresses(current, next) {
       return true;
     }
   }
+  // Played grows only when a game finishes: the same unfinished
+  // rows arriving with played, wins and a streak all one higher
+  // printed a win nobody played, and a finished game counted a
+  // second time for the same last-played day doubled the record.
+  // The one honest recount — a finished game whose result never
+  // reached the stats — moves the last-played day as it counts.
+  if (playedGrowth > 0 && !next.finished) return true;
+  if (playedGrowth > 0 && current.finished
+    && day(current, 'lastPlayedKey')
+    && day(current, 'lastPlayedKey') === day(next, 'lastPlayedKey')) return true;
   // The dates move only when a game is recorded: the same rows
   // arriving with the last win moved a month ahead at the same
   // played count kept a streak alive on a win nobody played,

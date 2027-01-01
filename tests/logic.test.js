@@ -911,3 +911,28 @@ test('a note already in the guess is marked in the palette', () => {
   assert.ok(app.includes('aria-pressed'));
   assert.ok(app.includes('note-btn--picked'));
 });
+
+test('played cannot grow without a finished game in another tab', () => {
+  const row = ['rose', 'fig', 'iris', 'musk', 'amber'];
+  const stats = { played: 5, wins: 3, currentStreak: 2, maxStreak: 2,
+    distribution: [3, 0, 0, 0, 0, 0], lastPlayedKey: '2026-12-30', lastWinKey: '2026-12-30' };
+  const current = { guesses: [], finished: false, won: false, stats };
+  const invented = { guesses: [], finished: false, won: false,
+    stats: { ...stats, played: 6, wins: 4, currentStreak: 3, maxStreak: 3,
+      distribution: [4, 0, 0, 0, 0, 0],
+      lastPlayedKey: '2026-12-31', lastWinKey: '2026-12-31' } };
+  assert.equal(L.stateRegresses(current, invented), true);
+  // A finished game counted twice for the same day doubles it.
+  const finished = { guesses: [row], finished: true, won: true,
+    stats: { ...stats, played: 6, wins: 4, currentStreak: 3, maxStreak: 3,
+      distribution: [4, 0, 0, 0, 0, 0],
+      lastPlayedKey: '2026-12-31', lastWinKey: '2026-12-31' } };
+  const doubled = { ...finished,
+    stats: { ...finished.stats, played: 7, wins: 5, currentStreak: 4, maxStreak: 4,
+      distribution: [5, 0, 0, 0, 0, 0] } };
+  assert.equal(L.stateRegresses(finished, doubled), true);
+  // The honest recount still lands: the result reaches the stats
+  // and the last-played day moves with it.
+  const uncounted = { guesses: [row], finished: true, won: true, stats };
+  assert.equal(L.stateRegresses(uncounted, finished), false);
+});
