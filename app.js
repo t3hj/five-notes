@@ -411,7 +411,7 @@
 
   function renderStats() {
     const s = state.stats;
-    const winPct = s.played ? Math.round((s.wins / s.played) * 100) : 0;
+    const winPct = L.winPercent(s);
     const cells = [
       [s.played, 'Played'],
       [`${winPct}%`, 'Win rate'],

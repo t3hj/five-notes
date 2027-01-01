@@ -1180,3 +1180,19 @@ test('a recorded game accounts for itself exactly in another tab', () => {
   assert.equal(L.stateRegresses(current,
     { ...loss, stats: { ...loss.stats, currentStreak: 3 } }), true);
 });
+
+test('the win rate never rounds a loss away or a win out', () => {
+  // 199 wins from 200 printed a 100% win rate over a loss, and
+  // one win from 201 printed 0% over a win: rounding invented
+  // the perfect and the winless record alike.
+  assert.equal(L.winPercent({ played: 200, wins: 199 }), 99);
+  assert.equal(L.winPercent({ played: 201, wins: 1 }), 1);
+  assert.equal(L.winPercent({ played: 200, wins: 200 }), 100);
+  assert.equal(L.winPercent({ played: 200, wins: 0 }), 0);
+  assert.equal(L.winPercent({ played: 3, wins: 2 }), 67);
+  assert.equal(L.winPercent({ played: 0, wins: 0 }), 0);
+  assert.equal(L.winPercent(null), 0);
+  const fs = require('node:fs');
+  const app = fs.readFileSync(require('node:path').join(__dirname, '..', 'app.js'), 'utf8');
+  assert.match(app, /L\.winPercent\(s\)/);
+});

@@ -733,6 +733,17 @@ function sanitiseStats(value) {
   return stats;
 }
 
+/* The printed win rate: rounding must not invent the record.
+ * 199 wins from 200 is not 100%, and one win from 201 is not
+ * 0% — only a clean sweep prints 100 and only no wins prints 0. */
+function winPercent(stats) {
+  const played = stats && Number.isInteger(stats.played) ? stats.played : 0;
+  const wins = stats && Number.isInteger(stats.wins) ? stats.wins : 0;
+  if (played <= 0 || wins <= 0) return 0;
+  if (wins >= played) return 100;
+  return Math.min(99, Math.max(1, Math.round((wins / played) * 100)));
+}
+
 /* A streak only counts as live if the last win was today or yesterday. */
 function liveStreak(stats, todayKey) {
   if (!isDateKey(todayKey)) return 0;
@@ -916,6 +927,7 @@ const api = {
   emptyStats,
   recordResult,
   liveStreak,
+  winPercent,
   isDateKey,
   sanitiseGuesses,
   sanitiseStats,
