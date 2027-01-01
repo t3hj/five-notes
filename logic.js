@@ -504,7 +504,17 @@ function shareText({ number, dateKey, answer, guesses, url } = {}) {
           'entrycode', 'seedphrase', 'recoveryphrase',
           'backupphrase', 'mnemonic', 'activationkey',
           'licencekey', 'licensekey', 'productkey', 'sshkey',
-          'encryptionkey', 'signinlink'].includes(folded)
+          'encryptionkey', 'signinlink',
+          // A security, backup, hardware or network key, a
+          // passkey, a lock, safe, garage, keypad, combination
+          // or wifi code, or a verification, one-time, entry,
+          // door, alarm or gate pin is the same credential
+          // again.
+          'securitykey', 'passkey', 'lockcode', 'safecode',
+          'garagecode', 'keypadcode', 'combinationcode',
+          'wificode', 'backupkey', 'hardwarekey', 'networkkey',
+          'verificationpin', 'onetimepin', 'entrypin', 'doorpin',
+          'alarmpin', 'gatepin'].includes(folded)
           || ['token', 'secret', 'apikey', 'password', 'accesskey',
             'sessionid', 'secretkey', 'sessionkey']
             .some((suffix) => folded.endsWith(suffix));

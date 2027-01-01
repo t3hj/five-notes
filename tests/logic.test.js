@@ -2193,6 +2193,44 @@ test('an otp code segment in the share link does not travel', () => {
   assert.ok(share('https://example.org/game').includes('https://example.org/game'));
 });
 
+test('a security key segment in the share link does not travel', () => {
+  // An otp code segment was dropped, but the same credential
+  // named a security, backup, hardware or network key, a
+  // passkey, a lock, safe, garage, keypad, combination or wifi
+  // code, or a verification, one-time, entry, door, alarm or
+  // gate pin rode along whole under the grid. A segment that
+  // merely contains the word still shares.
+  const puzzle = L.puzzleForDate('2026-06-01');
+  const share = (url) => L.shareText({
+    dateKey: '2026-06-01', answer: puzzle.answer,
+    guesses: [puzzle.answer], url,
+  });
+  for (const url of [
+    'https://example.org/security-key/abc123/game',
+    'https://example.org/passkey/abc123/game',
+    'https://example.org/lock-code/482913/game',
+    'https://example.org/safe-code/482913/game',
+    'https://example.org/garage-code/482913/game',
+    'https://example.org/keypad-code/482913/game',
+    'https://example.org/combination-code/482913/game',
+    'https://example.org/wifi-code/abc123/game',
+    'https://example.org/backup-key/abc123/game',
+    'https://example.org/hardware-key/abc123/game',
+    'https://example.org/network-key/abc123/game',
+    'https://example.org/verification-pin/482913/game',
+    'https://example.org/one-time-pin/482913/game',
+    'https://example.org/entry-pin/482913/game',
+    'https://example.org/door-pin/482913/game',
+    'https://example.org/alarm-pin/482913/game',
+    'https://example.org/gate-pin/482913/game',
+    'https://example.org/game;lock-code=482913',
+  ]) {
+    assert.ok(!share(url).includes('example.org'), url);
+  }
+  assert.ok(share('https://example.org/doorway/game').includes('doorway'));
+  assert.ok(share('https://example.org/game').includes('https://example.org/game'));
+});
+
 test('an html fallback page does not install as a shell file', () => {
   // A redirect's landing page is refused, but a host with an
   // SPA fallback answers logic.js itself with index.html:
