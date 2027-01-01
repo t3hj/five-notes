@@ -1512,3 +1512,22 @@ test('a stats date without its zeros is still that date', () => {
   // A date that never existed stays no date, zeros or not.
   assert.equal(L.sanitiseStats({ played: 1, wins: 0, lastPlayedKey: '2026-2-31' }).lastPlayedKey, null);
 });
+
+test('a note id carrying invisible marks is still that note', () => {
+  // Capitals and padding folded, but a zero-width space inside
+  // "be\u200brgamot" (or a soft hyphen, or a word joiner between
+  // every letter) read as an unknown note: the finished game
+  // repaired to no guesses and the day reopened.
+  const answer = L.puzzleForDate('2026-06-01').answer;
+  for (const spell of [
+    (id) => `${id.slice(0, 2)}\u200b${id.slice(2)}`,
+    (id) => `${id}\u00ad`,
+    (id) => id.split('').join('\u2060'),
+    (id) => `\ufeff${id}\u202e`,
+  ]) {
+    const repaired = L.sanitiseGuesses([answer.map(spell)], answer);
+    assert.deepEqual(repaired.guesses, [answer]);
+    assert.equal(repaired.finished, true);
+    assert.equal(repaired.won, true);
+  }
+});
