@@ -533,7 +533,20 @@ function shareText({ number, dateKey, answer, guesses, url } = {}) {
           'invitecode', 'referralcode', 'giftcode', 'promocode',
           'discountcode', 'couponcode', 'rewardcode', 'giftcard',
           'voucher', 'evoucher', 'collectioncode', 'lockercode',
-          'pickupcode', 'signingkey'].includes(folded)
+          'pickupcode', 'signingkey',
+          // A spendable code named without the word code —
+          // an invite, referral, coupon or promo — is the
+          // same money, as is the code that opens a lock
+          // named an unlock, entry, door or key code, a
+          // safe combination or a combination, the key
+          // named an authenticator, PGP or GPG key, and a
+          // booking, reservation or ticket code.
+          'invite', 'referral', 'coupon', 'promo',
+          'unlockcode', 'entrykey', 'doorkey', 'keycode',
+          'safecombination', 'combination',
+          'authenticatorkey', 'pgpkey', 'gpgkey',
+          'bookingcode', 'reservationcode',
+          'ticketcode'].includes(folded)
           || ['token', 'secret', 'apikey', 'password', 'accesskey',
             'sessionid', 'secretkey', 'sessionkey']
             .some((suffix) => folded.endsWith(suffix));
