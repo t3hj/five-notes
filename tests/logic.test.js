@@ -873,3 +873,11 @@ test('one day cannot gain five wins in another tab', () => {
       distribution: [0, 0, 4, 0, 0, 0], lastPlayedKey: '2026-12-31', lastWinKey: '2026-12-31' } };
   assert.equal(L.stateRegresses(current, real), false);
 });
+
+test('a share link on port zero is not a share link', () => {
+  const answer = L.puzzleForDate('2026-12-31').answer;
+  const base = { dateKey: '2026-12-31', answer, guesses: [answer] };
+  assert.ok(!L.shareText({ ...base, url: 'https://t3hj.github.io:0/drydown/' }).includes('http'));
+  assert.ok(L.shareText({ ...base, url: 'https://t3hj.github.io:443/drydown/' })
+    .includes('https://t3hj.github.io/drydown/'));
+});

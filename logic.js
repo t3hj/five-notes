@@ -435,7 +435,11 @@ function shareText({ number, dateKey, answer, guesses, url } = {}) {
       parsed.search = '';
       parsed.hash = '';
       const plain = parsed.toString();
-      if (!parsed.username && !parsed.password && isPublicShareHost(parsed.hostname) && plain.length <= 500) shareUrl = plain;
+      // Port zero is not a port a recipient can open, however
+      // public the host: the URL parser keeps it and the grid
+      // shared a link that goes nowhere.
+      if (!parsed.username && !parsed.password && parsed.port !== '0'
+        && isPublicShareHost(parsed.hostname) && plain.length <= 500) shareUrl = plain;
     } catch { /* not a link after all */ }
   }
   if (shareUrl) lines.push(shareUrl);
