@@ -280,7 +280,16 @@ function shareText({ number, dateKey, answer, guesses, url } = {}) {
   // A real answer never repeats a note; five copies of rose is a
   // grid no puzzle could produce.
   const realAnswer = isRealAnswer(answer);
-  const repaired = realAnswer
+  // The answer belongs to the date too: five real notes that are
+  // not that day's puzzle, guessed in one, shared a 1/6 win for a
+  // game nobody played. A dated share only scores against the
+  // puzzle that date actually had; an undated one keeps the grid
+  // it was given, with no number or date to lie about.
+  const datedAnswer = isDateKey(dateKey) && dateKey >= EPOCH_KEY
+    && diffDays(londonDateKey(), dateKey) <= 7;
+  const answerIsThatDays = !datedAnswer || (realAnswer
+    && puzzleForDate(dateKey).answer.every((id, i) => id === answer[i]));
+  const repaired = realAnswer && answerIsThatDays
     ? sanitiseGuesses(guesses, answer)
     : { guesses: [], finished: false, won: false };
   guesses = repaired.guesses;
@@ -303,8 +312,7 @@ function shareText({ number, dateKey, answer, guesses, url } = {}) {
   // not a puzzle: it shared as "No. 355382" with a 2999 dateline.
   // A week of skew is tolerated, as in recordResult; beyond that
   // the grid shares without a number or date it cannot prove.
-  const dated = isDateKey(dateKey) && dateKey >= EPOCH_KEY
-    && diffDays(londonDateKey(), dateKey) <= 7;
+  const dated = datedAnswer;
   const shownNumber = dated ? puzzleNumber(dateKey) : number;
   const header = dated
     ? `Drydown No. ${shownNumber} — ${prettyDate(dateKey)}`

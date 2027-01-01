@@ -80,13 +80,13 @@ test('note states keep the best result per note', () => {
 });
 
 test('share text has header, score and emoji grid, no spoilers', () => {
-  const answer = ['rose', 'amber', 'cedar', 'musk', 'fig'];
+  const answer = L.puzzleForDate('2026-12-31').answer;
   const text = L.shareText({
     number: 365,
     dateKey: '2026-12-31',
     answer,
     guesses: [
-      ['amber', 'rose', 'cedar', 'musk', 'fig'],
+      [answer[1], answer[0], answer[2], answer[3], answer[4]],
       answer,
     ],
     won: true,
@@ -96,11 +96,11 @@ test('share text has header, score and emoji grid, no spoilers', () => {
   assert.equal(lines[1], '2/6');
   assert.equal(lines[2], '🟨🟨🟩🟩🟩');
   assert.equal(lines[3], '🟩🟩🟩🟩🟩');
-  assert.ok(!/rose|amber|cedar|musk|fig/i.test(text), 'share text must not name notes');
+  assert.ok(!new RegExp(answer.join('|'), 'i').test(text), 'share text must not name notes');
 });
 
 test('share text marks a loss as X/6 and can carry a link', () => {
-  const answer = ['rose', 'amber', 'cedar', 'musk', 'fig'];
+  const answer = L.puzzleForDate('2026-01-01').answer;
   const guesses = Array.from({ length: 6 }, () => ['vanilla', 'iris', 'coffee', 'leather', 'jasmine']);
   const text = L.shareText({
     number: 1,
@@ -226,7 +226,7 @@ test('repaired stats cannot claim a best streak beyond the wins', () => {
 });
 
 test('share score comes from the guesses, not a flag beside them', () => {
-  const answer = ['rose', 'iris', 'musk', 'cedar', 'amber'];
+  const answer = L.puzzleForDate('2026-01-01').answer;
   const solved = L.shareText({
     number: 1, dateKey: '2026-01-01', answer, guesses: [answer], won: false,
   });
@@ -276,7 +276,7 @@ test('recording a result repairs junk and refuses impossible games', () => {
 });
 
 test('share header number comes from the date, link must be a web link', () => {
-  const answer = ['rose', 'iris', 'musk', 'cedar', 'amber'];
+  const answer = L.puzzleForDate('2026-01-01').answer;
   const text = L.shareText({
     number: 999, dateKey: '2026-01-01', answer, guesses: [answer],
     url: 'javascript:alert(1)',
@@ -648,4 +648,15 @@ test('another tab finishing is adopted, not overwritten', () => {
   assert.match(app, /addEventListener\('storage'/);
   assert.match(app, /saved\.dateKey !== puzzle\.dateKey/);
   assert.match(app, /Finished in another tab/);
+});
+
+test('a dated share scores only against that day puzzle', () => {
+  const today = L.londonDateKey();
+  const real = L.puzzleForDate(today).answer;
+  const fake = [real[1], real[0], real[2], real[3], real[4]];
+  const shared = L.shareText({ dateKey: today, answer: fake, guesses: [fake] });
+  assert.ok(!shared.includes('1/6'), shared);
+  assert.ok(!shared.includes('🟩'), shared);
+  const honest = L.shareText({ dateKey: today, answer: real, guesses: [real] });
+  assert.ok(honest.includes('1/6'), honest);
 });
