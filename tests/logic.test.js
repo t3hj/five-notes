@@ -709,7 +709,7 @@ test('a stale tab save does not un-finish the game', () => {
     finished,
   ), false);
   const app = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'app.js'), 'utf8');
-  assert.match(app, /if \(L\.stateRegresses\(state, next, puzzle\.dateKey\)\) return;/);
+  assert.match(app, /if \(L\.stateRegresses\(state, next, puzzle\.dateKey\)\) \{/);
 });
 
 test('a stale tab save does not hand the streak back', () => {
@@ -1377,4 +1377,16 @@ test('another tab cannot date its result days ahead', () => {
     { guesses: [row, row], finished: false, won: false, stats: futureStats },
     '2027-01-01',
   ), false);
+});
+
+test('a stale tab overwrite does not survive a reload', () => {
+  // Refusing the stale save protected the finished tab, but
+  // storage already held the stale game: reloading adopted it
+  // and the finish was gone. The ahead tab writes its save
+  // back; the stale tab, unfinished or shorter, cannot bounce
+  // it back in return.
+  const app = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'app.js'), 'utf8');
+  const storage = app.slice(app.indexOf("window.addEventListener('storage'"));
+  assert.match(storage, /const stalePrefix = next\.guesses\.length < state\.guesses\.length/);
+  assert.match(storage, /if \(\(state\.finished && !next\.finished\) \|\| stalePrefix\) saveState\(\);/);
 });

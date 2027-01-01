@@ -581,10 +581,23 @@
     try { saved = JSON.parse(event.newValue); } catch { return; }
     if (!saved || saved.dateKey !== puzzle.dateKey) return;
     const next = loadState(puzzle.dateKey);
-    // A stale tab's save must not un-finish this tab's game: it
-    // wrote over the newer save in storage, but this tab still
-    // holds the real one and its next save restores it.
-    if (L.stateRegresses(state, next, puzzle.dateKey)) return;
+    // A stale tab's save must not un-finish this tab's game.
+    // Refusing to adopt it protects this tab, but the stale
+    // save has already overwritten storage: reloading this tab
+    // (or closing it) adopted the stale game and the finish
+    // was gone. Where this tab is plainly ahead — finished
+    // against unfinished, or the stale rows are a prefix of
+    // this tab's — put the real save back. The other tab then
+    // adopts the finish or the longer game; it cannot bounce
+    // the save back, because it is the unfinished or shorter
+    // one. Divergent games of the same length are left alone:
+    // neither tab can prove it went first.
+    if (L.stateRegresses(state, next, puzzle.dateKey)) {
+      const stalePrefix = next.guesses.length < state.guesses.length
+        && next.guesses.every((row, i) => row.every((id, j) => id === state.guesses[i][j]));
+      if ((state.finished && !next.finished) || stalePrefix) saveState();
+      return;
+    }
     if (JSON.stringify(next.guesses) === JSON.stringify(state.guesses)
       && JSON.stringify(next.stats) === JSON.stringify(state.stats)) return;
     // Adopting a finish rebuilds the palette disabled and hides
