@@ -1635,3 +1635,15 @@ test('a share link in capital letters is still a link', () => {
   });
   assert.ok(text.endsWith('https://example.org/game'), text);
 });
+
+test('a share link on a punycode domain is still a link', () => {
+  // The public-host check demanded a letters-only ending, so a
+  // game hosted on a punycode domain shared the grid with no
+  // way back to it, though the address opens fine.
+  const answer = L.puzzleForDate('2026-06-01').answer;
+  for (const url of ['https://example.xn--p1ai/game',
+    'https://xn--mnchen-3ya.de/game']) {
+    const text = L.shareText({ dateKey: '2026-06-01', answer, guesses: [answer], url });
+    assert.ok(text.endsWith(url), text);
+  }
+});

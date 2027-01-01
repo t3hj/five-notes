@@ -364,8 +364,11 @@ function isPublicShareHost(hostname) {
   // shared as links no recipient could open, as did a numeric
   // or one-letter ending no public suffix has.
   const labels = host.split('.');
+  // A punycode ending is a real public suffix: demanding
+  // letters only dropped the link from every grid shared
+  // from a game hosted on such a domain.
   return labels.length > 1 && host.length <= 253
-    && /^[a-z]{2,}$/.test(labels[labels.length - 1])
+    && /^(?:[a-z]{2,}|xn--[a-z0-9-]+)$/.test(labels[labels.length - 1])
     && labels.every((label) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label));
 }
 
