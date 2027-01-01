@@ -1754,3 +1754,16 @@ test('an IPv6 address outside global unicast is not a share link', () => {
   assert.match(share('https://[2606:4700:4700::1111]/game'), /2606:4700/);
   assert.match(share('https://[64:ff9b::808:808]/game'), /64:ff9b/);
 });
+
+test('a stamp west of the last real offset is not that date', () => {
+  // The offset check judged the hours without their sign, so
+  // -13:00 and -14:00 — offsets no place on Earth keeps, real
+  // ones run -12:00 to +14:00 — read as 1 Jun and stood as the
+  // last-played day. The boundary itself is a real offset.
+  for (const stamp of ['2026-06-01T00:00:00-12:01',
+    '2026-06-01T00:00:00-13:00', '2026-06-01T00:00:00-14:00']) {
+    assert.equal(L.dateKeyOf(stamp), null, stamp);
+  }
+  assert.equal(L.dateKeyOf('2026-06-01T00:00:00-12:00'), '2026-06-01');
+  assert.equal(L.dateKeyOf('2026-06-01T00:00:00+14:00'), '2026-06-01');
+});
