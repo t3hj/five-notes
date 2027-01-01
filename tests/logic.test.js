@@ -469,7 +469,7 @@ test('the service worker only touches its own caches and shell', () => {
   // apps' offline copies, and caching any same-origin GET let a
   // variant page overwrite a shell file.
   const sw = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'sw.js'), 'utf8');
-  assert.match(sw, /startsWith\('drydown-'\)/);
+  assert.match(sw, /\/\^drydown-v\\d\+\$\/\.test\(k\)/);
   assert.match(sw, /SHELL\.includes/);
   assert.match(sw, /cacheName: CACHE/);
   assert.ok(!/keys\.filter\(\(k\) => k !== CACHE\)/.test(sw));
@@ -1880,4 +1880,17 @@ test('a session in the share link path does not travel', () => {
   }
   assert.ok(share('https://example.org/authors/game').includes('authors'));
   assert.ok(share('https://example.org/game').includes('https://example.org/game'));
+});
+
+test('the service worker deletes only its own versioned caches', () => {
+  // Cache storage is shared by every app on the origin, and
+  // "drydown-" is a prefix another app can share: a sibling
+  // cache named drydown-journal-v1 was deleted on activate
+  // beside Drydown's own old versions. Only the versioned
+  // names this worker itself writes are its to delete.
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  assert.match(sw, /\/\^drydown-v\\d\+\$\/\.test\(k\)/);
+  assert.ok(!/startsWith\('drydown-'\)/.test(sw));
 });

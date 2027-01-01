@@ -2,7 +2,7 @@
 
 /* Drydown offline support: cache the app shell, serve it stale-while-revalidate. */
 
-const CACHE = 'drydown-v72';
+const CACHE = 'drydown-v73';
 const SHELL = [
   '.',
   'index.html',
@@ -32,10 +32,11 @@ self.addEventListener('activate', (event) => {
     caches.keys()
       // Cache storage is shared by every app on this origin (on
       // GitHub Pages that is every project site): deleting every
-      // other cache wiped Sillage's offline copy, not just old
-      // Drydown ones.
+      // other cache wiped a sibling app's offline copy, and the
+      // bare "drydown-" prefix is one another app can share.
+      // Only the versioned names this worker writes are its own.
       .then((keys) => Promise.all(keys
-        .filter((k) => k.startsWith('drydown-') && k !== CACHE)
+        .filter((k) => /^drydown-v\d+$/.test(k) && k !== CACHE)
         .map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
