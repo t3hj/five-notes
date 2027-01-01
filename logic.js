@@ -483,7 +483,17 @@ function shareText({ number, dateKey, answer, guesses, url } = {}) {
           'secretkey', 'reset', 'pwd', 'securitycode',
           'verificationcode', 'logincode', 'recoverycode',
           'backupcode', 'totp', 'mfa', '2fa', 'authenticator',
-          'magiclink', 'passwordreset'].includes(folded)
+          'magiclink', 'passwordreset',
+          // Recovery or backup alone, a magic, sign-in, login
+          // or reset link, a verification, email or SMS code,
+          // an authenticator, TOTP or 2FA code spelled with
+          // its code, an auth or master key, or a passphrase
+          // is the same credential named the short way.
+          'recovery', 'backup', 'magic', 'signin', 'loginlink',
+          'resetlink', 'verification', 'emailcode', 'smscode',
+          'authenticatorcode', 'totpcode', '2facode',
+          'onetimecode', 'authkey', 'masterkey', 'recoverykey',
+          'passphrase'].includes(folded)
           || ['token', 'secret', 'apikey', 'password', 'accesskey',
             'sessionid', 'secretkey', 'sessionkey']
             .some((suffix) => folded.endsWith(suffix));

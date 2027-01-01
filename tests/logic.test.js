@@ -2069,6 +2069,45 @@ test('a recovery code in the share link path does not travel', () => {
   assert.ok(share('https://example.org/game').includes('https://example.org/game'));
 });
 
+test('a bare recovery segment in the share link does not travel', () => {
+  // A recovery-code segment was dropped, but the same
+  // credential named recovery or backup alone, a magic,
+  // sign-in, login or reset link, a verification, email or
+  // SMS code, an authenticator, TOTP or 2FA code spelled
+  // with its code, an auth or master key, or a passphrase
+  // rode along whole under the grid. A segment that merely
+  // contains the word still shares.
+  const puzzle = L.puzzleForDate('2026-06-01');
+  const share = (url) => L.shareText({
+    dateKey: '2026-06-01', answer: puzzle.answer,
+    guesses: [puzzle.answer], url,
+  });
+  for (const url of [
+    'https://example.org/recovery/abc123/game',
+    'https://example.org/backup/abc123/game',
+    'https://example.org/magic/abc123/game',
+    'https://example.org/signin/abc123/game',
+    'https://example.org/login-link/abc123/game',
+    'https://example.org/reset-link/abc123/game',
+    'https://example.org/verification/123456/game',
+    'https://example.org/email-code/123456/game',
+    'https://example.org/sms-code/123456/game',
+    'https://example.org/authenticator-code/123456/game',
+    'https://example.org/totp-code/123456/game',
+    'https://example.org/2fa-code/123456/game',
+    'https://example.org/one-time-code/123456/game',
+    'https://example.org/auth-key/abc123/game',
+    'https://example.org/master-key/abc123/game',
+    'https://example.org/recovery-key/abc123/game',
+    'https://example.org/passphrase/abc123/game',
+  ]) {
+    assert.ok(!share(url).includes('example.org'), url);
+    assert.ok(!share(url).includes('abc123'), url);
+  }
+  assert.ok(share('https://example.org/recovery-road/game').includes('recovery-road'));
+  assert.ok(share('https://example.org/token-ring/game').includes('token-ring'));
+});
+
 test('the last guess does not disable Guess under focus', () => {
   // Pressing Guess for the final try disabled Guess itself
   // while keyboard focus sat on it: focus fell to the page
