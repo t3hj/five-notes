@@ -380,7 +380,7 @@ test('no result records before the first puzzle or without a real outcome', () =
 
 test('share cannot invent a loss, a negative number or a repeated answer', () => {
   const { answer } = L.puzzleForDate('2026-12-31');
-  const wrong = answer.map((_, i) => answer[(i + 1) % answer.length]);
+  const wrong = L.NOTES.map((n) => n.id).filter((id) => !answer.includes(id)).slice(0, 5);
   const partial = L.shareText({ dateKey: '2026-12-31', answer, guesses: [wrong, wrong] });
   assert.ok(!partial.includes('X/6'), partial);
   const lost = L.shareText({ dateKey: '2026-12-31', answer, guesses: losingGuesses(wrong) });
