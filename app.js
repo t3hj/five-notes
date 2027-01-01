@@ -470,6 +470,31 @@
     }
   });
 
+  // Two tabs, one game: finishing in one tab left the other
+  // holding yesterday's guesses in memory, and its next guess
+  // saved over the finished game and its stats. Adopt the other
+  // tab's save for today instead of overwriting it. A save for a
+  // different day is the rollover tick's job, not this listener's.
+  window.addEventListener('storage', (event) => {
+    if (event.key !== STORAGE_KEY || !event.newValue) return;
+    let saved = null;
+    try { saved = JSON.parse(event.newValue); } catch { return; }
+    if (!saved || saved.dateKey !== puzzle.dateKey) return;
+    const next = loadState(puzzle.dateKey);
+    if (JSON.stringify(next.guesses) === JSON.stringify(state.guesses)
+      && JSON.stringify(next.stats) === JSON.stringify(state.stats)) return;
+    state = next;
+    if (state.finished) current = [];
+    els.shareFallback.hidden = true;
+    els.shareFallback.value = '';
+    els.share.textContent = 'Share result';
+    if (els.statsDialog.open) renderStats();
+    renderAll();
+    say(state.finished
+      ? 'Finished in another tab — this is that result.'
+      : 'Updated from another tab.');
+  });
+
   saveState();
   renderAll();
   if (state.finished) {

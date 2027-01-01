@@ -642,3 +642,10 @@ test('a share that finishes after midnight stays yesterday\'s', () => {
   assert.match(app, /const stillCurrent = \(\) => puzzle\.dateKey === forDate && state\.finished;/);
   assert.match(app, /if \(!stillCurrent\(\)\) return;\s+els\.shareFallback\.value = text;/);
 });
+
+test('another tab finishing is adopted, not overwritten', () => {
+  const app = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'app.js'), 'utf8');
+  assert.match(app, /addEventListener\('storage'/);
+  assert.match(app, /saved\.dateKey !== puzzle\.dateKey/);
+  assert.match(app, /Finished in another tab/);
+});
