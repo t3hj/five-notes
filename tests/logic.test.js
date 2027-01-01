@@ -1434,7 +1434,7 @@ test('small text keeps AA contrast in every state', () => {
     const body = new RegExp(`\\${rule} \\{([^}]*)\\}`).exec(css)[1];
     assert.ok(!/opacity/.test(body), `${rule} fades its text: ${body}`);
   }
-  assert.match(css, /\.note-btn--present \.note-btn-meta \{ color: #fff; \}/);
+  assert.match(css, /\.note-btn--present \.note-btn-meta[^{]*\{ color: #fff; \}/);
 });
 
 test('stats counts in quotes are still the record', () => {
@@ -1995,4 +1995,17 @@ test('a query variant does not overwrite the cached shell', () => {
   const path = require('node:path');
   const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
   assert.match(sw, /response\.ok && !response\.redirected && !new URL\(request\.url\)\.search/);
+});
+
+test('the key badge stays readable on a scored note', () => {
+  // The family label on an exact or present note was fixed to
+  // solid white for AA contrast, but the keyboard badge in
+  // the corner kept the muted colour: about 1.5:1 on both
+  // fills, so the key that picks a scored note was the one
+  // label nobody could read.
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'styles.css'), 'utf8');
+  assert.match(css, /\.note-btn--exact \.note-btn-key[^{]*\{[^}]*color:\s*#fff/);
+  assert.match(css, /\.note-btn--present \.note-btn-key/);
 });
