@@ -485,7 +485,15 @@
       els.share.textContent = 'Share result';
       if (els.statsDialog.open) renderStats();
       say('A new profile has arrived.');
+      // Hiding yesterday's result under keyboard focus (Share,
+      // the result title, the share box) dropped focus to the
+      // page body; Guess is today's first move. A today already
+      // finished elsewhere keeps its result, and its focus.
+      const focusInResult = els.result.contains(document.activeElement);
       renderAll();
+      if (focusInResult && !state.finished) {
+        els.guess.focus({ preventScroll: true });
+      }
       return;
     }
     if (state.finished) {

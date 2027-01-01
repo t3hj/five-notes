@@ -1238,3 +1238,14 @@ test('clear and delete do not disable themselves under focus', () => {
   assert.match(app, /document\.activeElement === els\.clear \|\| document\.activeElement === els\.del/);
   assert.match(app, /\(state\.finished \? els\.share : els\.guess\)\.focus\(\{ preventScroll: true \}\)/);
 });
+
+test('midnight does not strand focus in yesterday\'s result', () => {
+  // Rollover hid the result section while keyboard focus sat on
+  // Share, the result title or the share box inside it: focus
+  // fell to the page body and the next Tab restarted from the
+  // top of today's game. It moves to Guess, today's first move.
+  const app = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'app.js'), 'utf8');
+  const tick = app.slice(app.indexOf('function tick()'), app.indexOf('/* ---------- wiring'));
+  assert.match(tick, /els\.result\.contains\(document\.activeElement\)/);
+  assert.match(tick, /els\.guess\.focus\(\{ preventScroll: true \}\)/);
+});
