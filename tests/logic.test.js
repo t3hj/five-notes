@@ -1970,3 +1970,16 @@ test('an underscore does not hide a share credential', () => {
   assert.ok(share('https://example.org/token-ring/game').includes('token-ring'));
   assert.ok(share('https://example.org/secretary/game').includes('secretary'));
 });
+
+test('a finished palette is not faded out', () => {
+  // The palette disables when the game ends, and 55% opacity
+  // took its exact/present/absent names to about 3:1 — the
+  // record of what was learned, faded exactly when the player
+  // reads it back. The controls faded the same way at 45%.
+  // Disabled is said with cursor and colour, not opacity.
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'styles.css'), 'utf8');
+  assert.doesNotMatch(css, /\.note-btn:disabled\s*\{[^}]*opacity/);
+  assert.doesNotMatch(css, /\.btn:disabled\s*\{[^}]*opacity/);
+});

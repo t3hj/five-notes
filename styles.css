@@ -205,7 +205,11 @@ h1 {
   transition: border-color 120ms ease, background 120ms ease, opacity 120ms ease;
 }
 .note-btn:hover:not(:disabled) { border-color: var(--gold); }
-.note-btn:disabled { cursor: default; opacity: 0.55; }
+/* No fade on the finished palette: 55% opacity took its
+   exact/present/absent names to about 3:1, and that palette
+   is the record the player reads back once the game ends.
+   The cursor and the missing hover say disabled. */
+.note-btn:disabled { cursor: default; }
 .note-btn-name { font-size: 14px; font-weight: 600; letter-spacing: 0.01em; }
 .note-btn-meta { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 6px; }
 .note-btn-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
@@ -242,7 +246,10 @@ h1 {
   letter-spacing: 0.02em;
 }
 .btn:hover:not(:disabled) { border-color: var(--gold); }
-.btn:disabled { opacity: 0.45; cursor: default; }
+/* Dim colours, not opacity: the 45% fade took the control
+   labels to about 3:1 beside the palette above. */
+.btn:disabled { color: var(--cream-dim); border-color: var(--line-soft); cursor: default; }
+.btn--primary:disabled { background: var(--bg-raise); color: var(--cream-dim); }
 .btn--primary {
   flex: 1.6;
   background: var(--gold);
