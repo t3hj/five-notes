@@ -503,11 +503,20 @@ function recordResult(stats, dateKey, won, guessCount) {
   // 365. Trim to what the calendar allows, then count the game.
   const earlier = puzzleNumber(dateKey) - 1;
   if (stats.played > earlier) {
-    stats = { ...stats, distribution: [...stats.distribution], played: earlier };
+    // An unknown breakdown (null, from an older save) stays
+    // unknown: spreading it crashed, and inventing buckets for
+    // it would cap the wins to the invention on the next load.
+    stats = {
+      ...stats,
+      distribution: Array.isArray(stats.distribution) ? [...stats.distribution] : null,
+      played: earlier,
+    };
     stats.wins = Math.min(stats.wins, stats.played);
     stats.currentStreak = Math.min(stats.currentStreak, stats.wins);
     stats.maxStreak = Math.min(stats.maxStreak, stats.wins);
-    let excess = stats.distribution.reduce((sum, n) => sum + n, 0) - stats.wins;
+    let excess = Array.isArray(stats.distribution)
+      ? stats.distribution.reduce((sum, n) => sum + n, 0) - stats.wins
+      : 0;
     for (let i = MAX_GUESSES - 1; excess > 0 && i >= 0; i -= 1) {
       const trim = Math.min(excess, stats.distribution[i]);
       stats.distribution[i] -= trim;
@@ -516,11 +525,13 @@ function recordResult(stats, dateKey, won, guessCount) {
     if (stats.wins === 0) {
       stats.lastWinKey = null;
       stats.currentStreak = 0;
+      // No wins left means the breakdown is known again: empty.
+      stats.distribution = [0, 0, 0, 0, 0, 0];
     }
   }
   const next = {
     ...stats,
-    distribution: [...stats.distribution],
+    distribution: Array.isArray(stats.distribution) ? [...stats.distribution] : null,
     played: stats.played + 1,
     lastPlayedKey: dateKey,
   };
@@ -530,7 +541,7 @@ function recordResult(stats, dateKey, won, guessCount) {
     next.currentStreak = continued ? stats.currentStreak + 1 : 1;
     next.maxStreak = Math.max(stats.maxStreak, next.currentStreak);
     next.lastWinKey = dateKey;
-    next.distribution[guessCount - 1] += 1;
+    if (Array.isArray(next.distribution)) next.distribution[guessCount - 1] += 1;
   } else {
     next.currentStreak = 0;
   }
@@ -667,11 +678,15 @@ function sanitiseStats(value) {
   stats.currentStreak = Math.min(stats.currentStreak, stats.wins);
   stats.maxStreak = Math.min(stats.maxStreak, stats.wins);
   // A distribution that is present but not a list ("junk", an
-  // object, null) is corrupt, not absent: it left ten wins
-  // standing over all-zero bars, a 100% win rate the guess
-  // distribution could not account for. Only a truly absent one
-  // (an older save) leaves the wins standing, below.
-  if (Array.isArray(value.distribution) || 'distribution' in value) {
+  // object) is corrupt, not absent: it left ten wins standing
+  // over all-zero bars, a 100% win rate the guess distribution
+  // could not account for. Only a truly absent one (an older
+  // save) leaves the wins standing, below. Null is absent
+  // written back: the repair below stores it for "breakdown
+  // unknown", because storing all-zero buckets instead capped
+  // those same wins to none on the next load.
+  if (Array.isArray(value.distribution)
+    || ('distribution' in value && value.distribution !== null)) {
     const recorded = Array.isArray(value.distribution) ? value.distribution : [];
     stats.distribution = Array.from({ length: MAX_GUESSES }, (_, i) => count(recorded[i]));
     let excess = stats.distribution.reduce((sum, n) => sum + n, 0) - stats.wins;
@@ -695,6 +710,10 @@ function sanitiseStats(value) {
         stats.currentStreak = 0;
       }
     }
+  } else if (stats.wins > 0) {
+    // Unknown breakdown, written as null so the next load reads
+    // the same fact instead of all-zero buckets proving no wins.
+    stats.distribution = null;
   }
   return stats;
 }

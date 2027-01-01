@@ -550,7 +550,9 @@ test('a future puzzle has no number to share', () => {
 });
 
 test('a junk distribution proves no wins', () => {
-  for (const distribution of ['junk', {}, null, 42]) {
+  // Null is not junk here: it is how an unknown breakdown is
+  // written back, and it leaves the wins standing (see below).
+  for (const distribution of ['junk', {}, 42]) {
     const stats = L.sanitiseStats({
       played: 10, wins: 10, currentStreak: 10, maxStreak: 10,
       lastPlayedKey: '2026-12-31', lastWinKey: '2026-12-31', distribution,
@@ -1054,4 +1056,24 @@ test('readme counts the tests and cache that exist', () => {
   const own = fs.readFileSync(__filename, 'utf8');
   const count = (own.match(/^test\(/gm) || []).length;
   assert.ok(readme.includes(`${count} Node tests`), `${count} tests`);
+});
+
+test('an older save with no distribution keeps its wins across loads', () => {
+  // Absent distribution left the wins standing on first load,
+  // but the save written back carried all-zero buckets, so the
+  // next load capped the wins to what the buckets proved: none.
+  const older = {
+    played: 10, wins: 6, currentStreak: 2, maxStreak: 4,
+    lastPlayedKey: '2026-12-31', lastWinKey: '2026-12-31',
+  };
+  const once = L.sanitiseStats(older);
+  assert.equal(once.wins, 6);
+  assert.deepEqual(L.sanitiseStats(once), once);
+  assert.deepEqual(L.sanitiseStats({ ...older, distribution: null }), once);
+  // Recording the next game must not invent a breakdown either:
+  // one new bucket beside six unbucketed wins would cap the
+  // total to the bucket on the following load.
+  const recorded = L.recordResult(once, '2027-01-01', true, 3);
+  assert.equal(recorded.wins, 7);
+  assert.deepEqual(L.sanitiseStats(recorded), recorded);
 });

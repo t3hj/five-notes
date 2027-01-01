@@ -339,6 +339,7 @@ kbd {
 .stat-label { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); margin-top: 3px; }
 
 .distribution { display: grid; gap: 6px; }
+.dist-unknown { margin: 0; font-size: 13px; color: var(--cream-dim); }
 .dist-row { display: grid; grid-template-columns: 16px 1fr; align-items: center; gap: 10px; font-size: 13px; color: var(--cream-dim); }
 .dist-bar-track { height: 20px; display: flex; align-items: center; gap: 8px; }
 .dist-bar {

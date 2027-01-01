@@ -425,6 +425,13 @@
       </div>`).join('');
 
     els.statsEmpty.hidden = s.played > 0;
+    // An older save can carry wins with no recorded breakdown
+    // (distribution null): say so instead of drawing zero bars
+    // under a win rate they cannot account for.
+    if (!Array.isArray(s.distribution)) {
+      els.distribution.innerHTML = '<p class="dist-unknown">Guess breakdown was not recorded for these wins.</p>';
+      return;
+    }
     const max = Math.max(1, ...s.distribution);
     els.distribution.innerHTML = s.distribution.map((count, i) => {
       const isToday = state.finished && state.won && state.guesses.length === i + 1;
