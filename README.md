@@ -69,7 +69,7 @@ works, except offline install and clipboard need a real web address.
 
 Netlify or Vercel free tiers work just as well — drag the folder in, done.
 
-When shipping an update, bump the cache name in `sw.js` (currently `drydown-v9`) so installed copies pick up the new files.
+When shipping an update, bump the cache name in `sw.js` (currently `drydown-v20`) so installed copies pick up the new files.
 
 ## Before launch checklist
 
