@@ -657,7 +657,7 @@ test('a share that finishes after midnight stays yesterday\'s', () => {
 test('another tab finishing is adopted, not overwritten', () => {
   const app = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'app.js'), 'utf8');
   assert.match(app, /addEventListener\('storage'/);
-  assert.match(app, /saved\.dateKey !== puzzle\.dateKey/);
+  assert.match(app, /L\.dateKeyOf\(saved\.dateKey\) !== puzzle\.dateKey/);
   assert.match(app, /Finished in another tab/);
 });
 
@@ -737,9 +737,9 @@ test('a junk save does not suppress the how to play dialog', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
-  assert.match(app, /firstVisit: !usable \|\| !L\.isDateKey\(usable\.dateKey\)/);
-  assert.match(app, /usable\.dateKey < L\.EPOCH_KEY/);
-  assert.match(app, /L\.diffDays\(todayKey, usable\.dateKey\) > 7/);
+  assert.match(app, /firstVisit: !usable \|\| !L\.dateKeyOf\(usable\.dateKey\)/);
+  assert.match(app, /L\.dateKeyOf\(usable\.dateKey\) < L\.EPOCH_KEY/);
+  assert.match(app, /L\.diffDays\(todayKey, L\.dateKeyOf\(usable\.dateKey\)\) > 7/);
 });
 
 test('a variation selector does not ride in a share link either', () => {
@@ -1710,3 +1710,17 @@ test('a guess written in tile codes is still that guess', () => {
   assert.deepEqual(lower.guesses, [answer]);
 });
 
+
+test('a save dated in another spelling is still today', () => {
+  // Stats dates fold respellings, but the save's own dateKey was
+  // compared raw: "2026-6-1" or fullwidth digits lost today's
+  // guesses and reopened the how-to dialog for a returning player.
+  assert.equal(L.dateKeyOf('2026-6-1'), '2026-06-01');
+  assert.equal(L.dateKeyOf('２０２６-０６-０１'), '2026-06-01');
+  assert.equal(L.dateKeyOf('2026/06/01'), '2026-06-01');
+  assert.equal(L.dateKeyOf('01/06/2026'), null);
+  assert.equal(L.dateKeyOf('2026-02-31'), null);
+  const app = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'app.js'), 'utf8');
+  assert.match(app, /L\.dateKeyOf\(usable\.dateKey\) === todayKey/);
+  assert.match(app, /L\.dateKeyOf\(saved\.dateKey\) !== puzzle\.dateKey/);
+});

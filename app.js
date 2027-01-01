@@ -51,7 +51,7 @@
     }
     const usable = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : null;
     const stats = L.sanitiseStats(usable && usable.stats);
-    if (usable && usable.dateKey === todayKey) {
+    if (usable && L.dateKeyOf(usable.dateKey) === todayKey) {
       // Finished and won are worked out from the guesses, never taken
       // from storage: a stale or edited flag must not share a result
       // that never happened or lock a game that is still playable.
@@ -74,9 +74,9 @@
       // junk in storage suppressed the how-to-play dialog for
       // someone who had never seen the game. A date before No. 1
       // or years ahead is the same junk wearing a real date.
-      firstVisit: !usable || !L.isDateKey(usable.dateKey)
-        || usable.dateKey < L.EPOCH_KEY
-        || L.diffDays(todayKey, usable.dateKey) > 7,
+      firstVisit: !usable || !L.dateKeyOf(usable.dateKey)
+        || L.dateKeyOf(usable.dateKey) < L.EPOCH_KEY
+        || L.diffDays(todayKey, L.dateKeyOf(usable.dateKey)) > 7,
     };
   }
 
@@ -585,7 +585,7 @@
     if (event.key !== STORAGE_KEY || !event.newValue) return;
     let saved = null;
     try { saved = JSON.parse(event.newValue); } catch { return; }
-    if (!saved || saved.dateKey !== puzzle.dateKey) return;
+    if (!saved || L.dateKeyOf(saved.dateKey) !== puzzle.dateKey) return;
     const next = loadState(puzzle.dateKey);
     // A stale tab's save must not un-finish this tab's game.
     // Refusing to adopt it protects this tab, but the stale

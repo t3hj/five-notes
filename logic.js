@@ -672,6 +672,40 @@ function countOf(n) {
   return 0;
 }
 
+// A date without its zeros ("2026-6-1") is that date: dropped
+// as no date, the last-played day vanished and the same day
+// could be recorded twice. A date that never existed stays
+// no date either way.
+function dateKeyOf(key) {
+  if (isDateKey(key)) return key;
+  if (typeof key !== 'string') return null;
+  // Year-first spellings cannot be misread, whichever
+  // separator or stamp another tool wrote them with:
+  // "2026/6/1", "2026.06.01", "20260601" and the date inside
+  // "2026-06-01T00:00:00Z" are that date. Day-first spellings
+  // can be misread, so they stay no date, as does a stamp
+  // whose time never existed. Digits in another script, an
+  // invisible mark, a typographic dash and a lowercase t/z
+  // stamp are the same date again and dropped as no date.
+  const text = foldDigits(key.normalize('NFKC')
+    .replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u180e\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060-\u206f\ufe00-\ufe0f\ufeff\ufff9-\ufffb\u{e0001}\u{e0020}-\u{e007f}\u{e0100}-\u{e01ef}]/gu, '')
+    .trim());
+  const match = /^(\d{4})[-\/.\u2013\u2014](\d{1,2})[-\/.\u2013\u2014](\d{1,2})(?:[Tt ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:[Zz]|[+-](\d{2}):?(\d{2}))?)?$/.exec(text)
+    || /^(\d{4})(\d{2})(\d{2})$/.exec(text);
+  if (!match) return null;
+  if (match[4] !== undefined
+    && (Number(match[4]) > 23 || Number(match[5]) > 59
+      || (match[6] !== undefined && Number(match[6]) > 59))) return null;
+  // The offset is judged like the time: "+99:99" is a stamp
+  // that never existed, and it stood as the last-played day.
+  // Real offsets run from -12:00 to +14:00.
+  if (match[7] !== undefined
+    && (Number(match[7]) > 14 || Number(match[8]) > 59
+      || (Number(match[7]) === 14 && Number(match[8]) !== 0))) return null;
+  const padded = `${match[1]}-${match[2].padStart(2, '0')}-${match[3].padStart(2, '0')}`;
+  return isDateKey(padded) ? padded : null;
+}
+
 function sanitiseStats(value) {
   const stats = emptyStats();
   if (!value || typeof value !== 'object' || Array.isArray(value)) return stats;
@@ -685,39 +719,6 @@ function sanitiseStats(value) {
     Math.max(count(value.maxStreak), stats.currentStreak),
     stats.wins,
   );
-  // A date without its zeros ("2026-6-1") is that date: dropped
-  // as no date, the last-played day vanished and the same day
-  // could be recorded twice. A date that never existed stays
-  // no date either way.
-  const dateKeyOf = (key) => {
-    if (isDateKey(key)) return key;
-    if (typeof key !== 'string') return null;
-    // Year-first spellings cannot be misread, whichever
-    // separator or stamp another tool wrote them with:
-    // "2026/6/1", "2026.06.01", "20260601" and the date inside
-    // "2026-06-01T00:00:00Z" are that date. Day-first spellings
-    // can be misread, so they stay no date, as does a stamp
-    // whose time never existed. Digits in another script, an
-    // invisible mark, a typographic dash and a lowercase t/z
-    // stamp are the same date again and dropped as no date.
-    const text = foldDigits(key.normalize('NFKC')
-      .replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u180e\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060-\u206f\ufe00-\ufe0f\ufeff\ufff9-\ufffb\u{e0001}\u{e0020}-\u{e007f}\u{e0100}-\u{e01ef}]/gu, '')
-      .trim());
-    const match = /^(\d{4})[-\/.\u2013\u2014](\d{1,2})[-\/.\u2013\u2014](\d{1,2})(?:[Tt ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:[Zz]|[+-](\d{2}):?(\d{2}))?)?$/.exec(text)
-      || /^(\d{4})(\d{2})(\d{2})$/.exec(text);
-    if (!match) return null;
-    if (match[4] !== undefined
-      && (Number(match[4]) > 23 || Number(match[5]) > 59
-        || (match[6] !== undefined && Number(match[6]) > 59))) return null;
-    // The offset is judged like the time: "+99:99" is a stamp
-    // that never existed, and it stood as the last-played day.
-    // Real offsets run from -12:00 to +14:00.
-    if (match[7] !== undefined
-      && (Number(match[7]) > 14 || Number(match[8]) > 59
-        || (Number(match[7]) === 14 && Number(match[8]) !== 0))) return null;
-    const padded = `${match[1]}-${match[2].padStart(2, '0')}-${match[3].padStart(2, '0')}`;
-    return isDateKey(padded) ? padded : null;
-  };
   stats.lastPlayedKey = dateKeyOf(value.lastPlayedKey);
   stats.lastWinKey = dateKeyOf(value.lastWinKey);
   stats.countsThroughKey = dateKeyOf(value.countsThroughKey);
@@ -1085,6 +1086,7 @@ const api = {
   liveStreak,
   winPercent,
   isDateKey,
+  dateKeyOf,
   sanitiseGuesses,
   sanitiseStats,
   stateRegresses,
