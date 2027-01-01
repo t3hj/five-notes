@@ -1623,3 +1623,15 @@ test('an accented note id does not reopen the day', () => {
   assert.equal(repaired.finished, true);
   assert.equal(repaired.won, true);
 });
+
+test('a share link in capital letters is still a link', () => {
+  // Schemes and hosts are case-insensitive, but the link
+  // check was not: "HTTPS://EXAMPLE.ORG/game" shared the grid
+  // with no way back to the game.
+  const answer = L.puzzleForDate('2026-06-01').answer;
+  const text = L.shareText({
+    dateKey: '2026-06-01', answer, guesses: [answer],
+    url: 'HTTPS://EXAMPLE.ORG/game',
+  });
+  assert.ok(text.endsWith('https://example.org/game'), text);
+});

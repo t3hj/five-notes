@@ -436,7 +436,9 @@ function shareText({ number, dateKey, answer, guesses, url } = {}) {
   if (typeof url === 'string') {
     try { decodedUrl = decodeURIComponent(url); } catch { decodedUrl = null; }
   }
-  if (typeof url === 'string' && decodedUrl !== null && /^https?:\/\/\S+$/.test(url)
+  // Schemes are case-insensitive: "HTTPS://EXAMPLE.ORG/game"
+  // shared the grid with no link at all.
+  if (typeof url === 'string' && decodedUrl !== null && /^https?:\/\/\S+$/i.test(url)
     && !/[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u180e\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060-\u206f\ufe00-\ufe0f\ufeff\ufff9-\ufffb\u{e0001}\u{e0020}-\u{e007f}\u{e0100}-\u{e01ef}]/u.test(decodedUrl)) {
     try {
       const parsed = new URL(url);
