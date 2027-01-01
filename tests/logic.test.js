@@ -380,7 +380,7 @@ test('no result records before the first puzzle or without a real outcome', () =
 
 test('share cannot invent a loss, a negative number or a repeated answer', () => {
   const { answer } = L.puzzleForDate('2026-12-31');
-  const wrong = answer.map((id) => (id === 'rose' ? 'fig' : 'rose'));
+  const wrong = answer.map((_, i) => answer[(i + 1) % answer.length]);
   const partial = L.shareText({ dateKey: '2026-12-31', answer, guesses: [wrong, wrong] });
   assert.ok(!partial.includes('X/6'), partial);
   const lost = L.shareText({ dateKey: '2026-12-31', answer, guesses: losingGuesses(wrong) });
@@ -1790,8 +1790,9 @@ test('punctuation around a note name is still that note', () => {
   // colon joining the words. A digit is not punctuation:
   // "bergamot2" is still no note.
   const { answer } = L.puzzleForDate('2026-06-01');
-  const guess = ['bergamot!', '“vanilla”', '[sandalwood]',
-    '*jasmine*', 'leather🌿'];
+  const wrap = [(id) => `${id}!`, (id) => `“${id}”`,
+    (id) => `[${id}]`, (id) => `*${id}*`, (id) => `${id}🌿`];
+  const guess = answer.map((id, i) => wrap[i](id));
   assert.deepEqual(L.sanitiseGuesses([guess], answer).guesses, [answer]);
   const joined = ['sandal+wood', 'sandal:wood', 'bergamot', 'musk', 'rose'];
   assert.deepEqual(L.sanitiseGuesses([joined], answer).guesses,
