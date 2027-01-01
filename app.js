@@ -195,7 +195,11 @@
     els.clear.disabled = state.finished || current.length === 0;
     els.del.disabled = state.finished || current.length === 0;
     els.guess.disabled = state.finished;
-    els.guess.textContent = state.finished ? 'Done for today' : 'Guess';
+    // Name the try being spent: "Guess" alone never said whether
+    // this was the first profile of the day or the last chance.
+    els.guess.textContent = state.finished
+      ? 'Done for today'
+      : `Guess ${state.guesses.length + 1} of ${L.MAX_GUESSES}`;
   }
 
   function renderResult() {

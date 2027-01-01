@@ -984,3 +984,11 @@ test('how to play shows a worked example and a way in', () => {
     assert.ok(L.NOTES.some((n) => n.name === name), `example note exists: ${name}`);
   }
 });
+
+test('the guess button names the try being spent', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+  assert.match(app, /Guess \$\{state\.guesses\.length \+ 1\} of \$\{L\.MAX_GUESSES\}/);
+  assert.match(app, /'Done for today'/);
+});
