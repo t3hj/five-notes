@@ -469,6 +469,10 @@ function sanitiseGuesses(value, answer) {
     if (guesses.length >= MAX_GUESSES) break;
     if (!Array.isArray(guess) || guess.length !== ANSWER_LENGTH) continue;
     if (!guess.every((id) => Object.hasOwn(NOTE_BY_ID, id))) continue;
+    // The game itself refuses a repeated guess, so a save carrying
+    // the same row six times is edited data, not a finished loss:
+    // counting it locked the day and recorded a loss nobody played.
+    if (isDuplicateGuess(guesses, guess)) continue;
     guesses.push([...guess]);
     if (isWin(scoreGuess(answer, guess))) break;
   }

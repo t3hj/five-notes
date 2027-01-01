@@ -4,6 +4,15 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const L = require('../logic.js');
 
+// Six distinct losing rows from one wrong row: the game refuses a
+// repeated guess, so a finished loss cannot be one row six times.
+function losingGuesses(wrong) {
+  const rows = Array.from({ length: 5 }, (_, i) => wrong.map((_, j) => wrong[(j + i) % 5]));
+  const other = L.NOTES.map((n) => n.id).find((id) => !wrong.includes(id));
+  rows.push([...wrong.slice(0, 4), other]);
+  return rows;
+}
+
 test('daily puzzle is deterministic for a London date', () => {
   const a = L.puzzleForDate('2026-12-31');
   const b = L.puzzleForDate('2026-12-31');
@@ -101,7 +110,7 @@ test('share text has header, score and emoji grid, no spoilers', () => {
 
 test('share text marks a loss as X/6 and can carry a link', () => {
   const answer = L.puzzleForDate('2026-01-01').answer;
-  const guesses = Array.from({ length: 6 }, () => ['vanilla', 'iris', 'coffee', 'leather', 'jasmine']);
+  const guesses = losingGuesses(['vanilla', 'iris', 'coffee', 'leather', 'jasmine']);
   const text = L.shareText({
     number: 1,
     dateKey: '2026-01-01',
@@ -183,7 +192,7 @@ test('saved guesses are repaired, and finished/won come from the guesses', () =>
   assert.deepEqual([won.finished, won.won], [true, true]);
   // Six losing guesses finish the game, a seventh is ignored.
   const lost = L.sanitiseGuesses(
-    Array.from({ length: 7 }, () => ['vanilla', 'iris', 'coffee', 'leather', 'jasmine']),
+    [...losingGuesses(['vanilla', 'iris', 'coffee', 'leather', 'jasmine']), answer],
     answer,
   );
   assert.equal(lost.guesses.length, 6);
@@ -234,7 +243,7 @@ test('share score comes from the guesses, not a flag beside them', () => {
   const wrong = ['fig', 'iris', 'musk', 'cedar', 'amber'];
   const unsolved = L.shareText({
     number: 1, dateKey: '2026-01-01', answer,
-    guesses: Array(6).fill(wrong), won: true,
+    guesses: losingGuesses(wrong), won: true,
   });
   assert.match(unsolved, /\nX\/6\n/);
   // One unsolved guess is an unfinished game, not a loss.
@@ -374,7 +383,7 @@ test('share cannot invent a loss, a negative number or a repeated answer', () =>
   const wrong = answer.map((id) => (id === 'rose' ? 'fig' : 'rose'));
   const partial = L.shareText({ dateKey: '2026-12-31', answer, guesses: [wrong, wrong] });
   assert.ok(!partial.includes('X/6'), partial);
-  const lost = L.shareText({ dateKey: '2026-12-31', answer, guesses: Array(6).fill(wrong) });
+  const lost = L.shareText({ dateKey: '2026-12-31', answer, guesses: losingGuesses(wrong) });
   assert.ok(lost.includes('X/6'), lost);
   const early = L.shareText({ dateKey: '2025-12-25', answer, guesses: [answer] });
   assert.ok(!early.includes('No. -'), early);
@@ -674,4 +683,15 @@ test('a browser that will not save says so', () => {
 test('the result focus timer does not outlive the result', () => {
   const app = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'app.js'), 'utf8');
   assert.match(app, /if \(puzzle\.dateKey !== forDate \|\| !state\.finished\) return;\s+els\.result\.scrollIntoView/);
+});
+
+test('a repeated guess in a save is not a finished loss', () => {
+  const today = L.londonDateKey();
+  const answer = L.puzzleForDate(today).answer;
+  const wrong = L.NOTES.map((n) => n.id).filter((id) => !answer.includes(id)).slice(0, 5);
+  const repaired = L.sanitiseGuesses(Array(6).fill(wrong), answer);
+  assert.equal(repaired.guesses.length, 1);
+  assert.equal(repaired.finished, false);
+  const shared = L.shareText({ dateKey: today, answer, guesses: Array(6).fill(wrong) });
+  assert.ok(!shared.includes('X/6'), shared);
 });
