@@ -465,11 +465,16 @@ function shareText({ number, dateKey, answer, guesses, url } = {}) {
       // or names one with nothing after it, is a plain path.
       const credentialName = (name) => {
         const folded = name.toLowerCase().replace(/[^a-z0-9]/g, '');
+        // The same credential named a session, an auth or
+        // bearer value, a one-time code, a JWT or a
+        // subscription key rode along beside the token
+        // spelling, as did a jsessionid matrix parameter.
         return ['token', 'accesstoken', 'authtoken', 'refreshtoken',
           'apikey', 'secret', 'password', 'credential', 'signature',
-          'privatekey'].includes(folded)
-          || ['token', 'secret', 'apikey', 'password']
-            .some((suffix) => folded.endsWith(suffix));
+          'privatekey', 'session', 'sessionid', 'auth', 'bearer',
+          'otp', 'jwt', 'subscriptionkey'].includes(folded)
+          || ['token', 'secret', 'apikey', 'password', 'accesskey',
+            'sessionid'].some((suffix) => folded.endsWith(suffix));
       };
       const segments = parsed.pathname.split('/').filter(Boolean)
         .map((segment) => {

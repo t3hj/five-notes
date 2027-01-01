@@ -1853,3 +1853,31 @@ test('a credential in the share link path does not travel', () => {
   assert.ok(share('https://example.org/secretary/game').includes('secretary'));
   assert.ok(share('https://example.org/token').includes('https://example.org/token'));
 });
+
+test('a session in the share link path does not travel', () => {
+  // A token segment was dropped, but the same credential named
+  // a session, an auth or bearer value, a one-time code, a JWT
+  // or a subscription key — as a path segment or a matrix
+  // parameter — rode along whole under the grid. A segment
+  // that merely contains the word still shares.
+  const puzzle = L.puzzleForDate('2026-06-01');
+  const share = (url) => L.shareText({
+    dateKey: '2026-06-01', answer: puzzle.answer,
+    guesses: [puzzle.answer], url,
+  });
+  for (const url of [
+    'https://example.org/session/abc123/game',
+    'https://example.org/auth/abc123/game',
+    'https://example.org/bearer/abc123/game',
+    'https://example.org/otp/123456/game',
+    'https://example.org/jwt/abc123/game',
+    'https://example.org/subscription-key/abc123/game',
+    'https://example.org/game;session=abc123',
+    'https://example.org/game;jsessionid=abc123',
+  ]) {
+    assert.ok(!share(url).includes('example.org'), url);
+    assert.ok(!share(url).includes('abc123'), url);
+  }
+  assert.ok(share('https://example.org/authors/game').includes('authors'));
+  assert.ok(share('https://example.org/game').includes('https://example.org/game'));
+});
