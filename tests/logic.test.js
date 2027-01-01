@@ -1647,3 +1647,21 @@ test('a share link on a punycode domain is still a link', () => {
     assert.ok(text.endsWith(url), text);
   }
 });
+
+test('a count with a plus sign or a decimal tail is still that count', () => {
+  // A count in quotes, fullwidth or another digit script read
+  // as the record, but "+5" and "5.0" — the shapes a
+  // spreadsheet export writes — read as zero, and the startup
+  // save overwrote the real record with the wiped one.
+  const stats = L.sanitiseStats({
+    played: '+5', wins: '5.0', currentStreak: '+5', maxStreak: '5.00',
+    lastPlayedKey: '2026-06-01', lastWinKey: '2026-06-01',
+    distribution: [0, 0, 0, 0, 0, '+5'],
+  });
+  assert.equal(stats.played, 5);
+  assert.equal(stats.wins, 5);
+  assert.equal(stats.currentStreak, 5);
+  assert.deepEqual(stats.distribution, [0, 0, 0, 0, 0, 5]);
+  // A fraction is not a count, however it is written.
+  assert.equal(L.sanitiseStats({ played: '5.5' }).played, 0);
+});

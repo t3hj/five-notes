@@ -658,7 +658,9 @@ function countOf(n) {
     const folded = foldDigits(n.normalize('NFKC')
       .replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u034f\u061c\u180e\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060-\u206f\ufe00-\ufe0f\ufeff\ufff9-\ufffb\u{e0001}\u{e0020}-\u{e007f}\u{e0100}-\u{e01ef}]/gu, '')
       .trim());
-    if (/^[0-9]+$/.test(folded)) return Number(folded);
+    // "+5" and "5.0" are the same count in the shapes a
+    // spreadsheet export writes; a real fraction is not.
+    if (/^\+?[0-9]+(?:\.0+)?$/.test(folded)) return Number(folded);
   }
   return 0;
 }
