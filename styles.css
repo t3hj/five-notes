@@ -370,3 +370,7 @@ kbd {
 @media (prefers-reduced-motion: reduce) {
   .tile--filled, .tile--revealed, .board-row--shake { animation: none; }
 }
+
+@media (hover: none) and (pointer: coarse) {
+  .keyboard-note { display: none; }
+}

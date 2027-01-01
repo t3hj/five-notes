@@ -1015,3 +1015,14 @@ test('empty stats say so instead of showing a wall of zeroes', () => {
   assert.match(page, /id="statsEmpty"[^>]*>No finished games yet/);
   assert.match(app, /statsEmpty\.hidden = s\.played > 0/);
 });
+
+test('touch players are not taught keyboard shortcuts', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const page = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'styles.css'), 'utf8');
+  // The first-play dialog on a phone spent a paragraph on Q-Y
+  // keys the player does not have, pushing Start playing down.
+  assert.match(page, /<p class="keyboard-note">Keyboard:/);
+  assert.match(css, /@media \(hover: none\) and \(pointer: coarse\) \{\s*\.keyboard-note \{ display: none; \}/);
+});
