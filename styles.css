@@ -220,7 +220,10 @@ h1 {
   border-radius: 4px; padding: 0 4px; line-height: 1.5;
 }
 .note-btn-mark { position: absolute; right: 9px; bottom: 7px; font-size: 12px; opacity: 0.95; }
-.result h2:focus { outline: none; }
+/* Focus lands on the result title when the game ends; it
+   keeps the same gold ring as the buttons, or a keyboard
+   player cannot see where focus went. */
+.result h2:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 4px; }
 .note-btn--exact { background: var(--exact); border-color: var(--exact-edge); color: #f4fbf2; }
 /* Solid white: the 75% fade put the 10px family label under
    AA contrast on both the exact and present fills. */

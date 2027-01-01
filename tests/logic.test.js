@@ -2082,3 +2082,15 @@ test('the last guess does not disable Guess under focus', () => {
   assert.match(app, /state\.finished && document\.activeElement === els\.guess/);
   assert.match(app, /els\.share\.focus\(\{ preventScroll: true \}\)/);
 });
+
+test('the result title shows where focus landed', () => {
+  // Finishing hands keyboard focus to the result title, but
+  // its outline was removed outright: a keyboard player
+  // landed on the heading with no visible sign of where
+  // focus was, beside every button keeping its gold ring.
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const css = fs.readFileSync(path.join(__dirname, '..', 'styles.css'), 'utf8');
+  assert.doesNotMatch(css, /\.result h2:focus\s*\{\s*outline:\s*none/);
+  assert.match(css, /\.result h2:focus-visible\s*\{[^}]*outline:\s*2px solid var\(--gold-bright\)/);
+});
