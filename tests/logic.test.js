@@ -1249,3 +1249,21 @@ test('midnight does not strand focus in yesterday\'s result', () => {
   assert.match(tick, /els\.result\.contains\(document\.activeElement\)/);
   assert.match(tick, /els\.guess\.focus\(\{ preventScroll: true \}\)/);
 });
+
+test('stats bars say what the colours say', () => {
+  // Today's bar is coloured differently and the count sits beside
+  // it, but the spoken label never said which bar was today's and
+  // read "Won in 1 guesses: 1 times". With no games played, six
+  // zero bars still drew under "Guesses to win" beside the
+  // no-finished-games note.
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+  const page = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.match(app, /guess\$\{i === 0 \? '' : 'es'\}/);
+  assert.match(app, /time\$\{count === 1 \? '' : 's'\}/);
+  assert.match(app, /isToday \? ', including today' : ''/);
+  assert.match(page, /id="distributionTitle"/);
+  assert.match(app, /distributionTitle\.hidden = s\.played === 0/);
+  assert.match(app, /if \(s\.played === 0\) \{ els\.distribution\.innerHTML = ''; return; \}/);
+});

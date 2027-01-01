@@ -36,6 +36,7 @@
     statsDialog: $('statsDialog'),
     statGrid: $('statGrid'),
     distribution: $('distribution'),
+    distributionTitle: $('distributionTitle'),
     statsEmpty: $('statsEmpty'),
   };
 
@@ -438,6 +439,11 @@
       </div>`).join('');
 
     els.statsEmpty.hidden = s.played > 0;
+    // No games yet means no distribution to draw: six zero bars
+    // under "Guesses to win" sat beside the note saying stats
+    // start counting when today's game finishes.
+    els.distributionTitle.hidden = s.played === 0;
+    if (s.played === 0) { els.distribution.innerHTML = ''; return; }
     // An older save can carry wins with no recorded breakdown
     // (distribution null): say so instead of drawing zero bars
     // under a win rate they cannot account for.
@@ -451,11 +457,13 @@
       // A bucket with no wins draws no bar: the old 8% minimum
       // drew the same bar for zero wins as for a small count.
       const width = count === 0 ? 0 : Math.max(8, Math.round((count / max) * 100));
+      // The spoken label says what the colour says: which bar is
+      // today's, in words a screen reader can use.
       return `<div class="dist-row">
         <span aria-hidden="true">${i + 1}</span>
         <div class="dist-bar-track">
           <div class="dist-bar${isToday ? ' dist-bar--today' : ''}" style="width:${width}%"
-            role="img" aria-label="Won in ${i + 1} guesses: ${count} times"></div>
+            role="img" aria-label="Won in ${i + 1} guess${i === 0 ? '' : 'es'}: ${count} time${count === 1 ? '' : 's'}${isToday ? ', including today' : ''}"></div>
           <span class="dist-count" aria-hidden="true">${count}</span>
         </div>
       </div>`;
