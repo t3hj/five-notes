@@ -110,7 +110,9 @@
 
   function tileHTML(noteId, stateName, index, animate = false) {
     const note = L.NOTE_BY_ID[noteId];
-    const mark = stateName === 'exact' ? '✓' : stateName === 'present' ? '◐' : '';
+    // Absent carries the legend's dot: colour and dimming alone
+    // left it the one state with no non-colour signal.
+    const mark = stateName === 'exact' ? '✓' : stateName === 'present' ? '◐' : stateName === 'absent' ? '·' : '';
     const revealed = animate ? ' tile--revealed' : '';
     return `<div class="tile tile--${stateName}${revealed}" style="--i:${index}" role="gridcell"
       aria-label="${note.name}${stateName === 'filled' ? '' : `, ${stateName === 'exact' ? 'right place' : stateName === 'present' ? 'in the profile, different place' : 'not in the profile'}`}">
@@ -169,7 +171,7 @@
         data-note="${note.id}" ${state.finished ? 'disabled' : ''}
         aria-label="Add ${note.name}${stateLabel}${picked ? ', already in this guess' : ''}. Key ${KEYS[i]}">
         <span class="note-btn-key" aria-hidden="true">${KEYS[i]}</span>
-        ${s === 'exact' || s === 'present' ? `<span class="note-btn-mark" aria-hidden="true">${s === 'exact' ? '✓' : '◐'}</span>` : ''}
+        ${s ? `<span class="note-btn-mark" aria-hidden="true">${s === 'exact' ? '✓' : s === 'present' ? '◐' : s === 'absent' ? '·' : ''}</span>` : ''}
         <span class="note-btn-name">${note.name}</span>
         <span class="note-btn-meta"><span class="note-btn-dot" style="background:${note.hue}"></span>${note.family}</span>
       </button>`;

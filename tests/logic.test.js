@@ -1813,3 +1813,18 @@ test('an offset written as hours alone is still that date', () => {
   assert.equal(L.dateKeyOf('2026-06-01T12:00:00+15'), null);
   assert.equal(L.dateKeyOf('2026-06-01T12:00:00-13'), null);
 });
+
+test('an absent tile carries its mark like the legend', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+  const page = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  // The legend and the worked example mark an absent note
+  // with a middle dot, but the board tile and palette button
+  // carried no mark at all: absent was the one state told by
+  // colour and dimming alone, for a player who cannot rely
+  // on either. The dot is the non-colour signal there too.
+  assert.match(page, /swatch--absent" aria-hidden="true">·</);
+  assert.match(app, /stateName === 'present' \? '◐' : stateName === 'absent' \? '·' : ''/);
+  assert.match(app, /s === 'absent' \? '·'/);
+});
