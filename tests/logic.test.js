@@ -2150,3 +2150,45 @@ test('a redirected shell file does not install as the game', () => {
   assert.match(install, /response\.ok && !response\.redirected/);
   assert.match(install, /cache\.put\(path, response\)/);
 });
+
+test('an otp code segment in the share link does not travel', () => {
+  // A recovery-code segment was dropped, but the same
+  // credential named an otp, pin, reset, mfa, activation,
+  // door, gate, alarm or entry code, a seed, recovery or
+  // backup phrase or mnemonic, an activation, licence,
+  // license, product, ssh or encryption key, or a sign-in
+  // link rode along whole under the grid. A segment that
+  // merely contains the word still shares.
+  const puzzle = L.puzzleForDate('2026-06-01');
+  const share = (url) => L.shareText({
+    dateKey: '2026-06-01', answer: puzzle.answer,
+    guesses: [puzzle.answer], url,
+  });
+  for (const url of [
+    'https://example.org/otp-code/482913/game',
+    'https://example.org/pin-code/482913/game',
+    'https://example.org/reset-code/482913/game',
+    'https://example.org/mfa-code/482913/game',
+    'https://example.org/activation-code/482913/game',
+    'https://example.org/door-code/482913/game',
+    'https://example.org/gate-code/482913/game',
+    'https://example.org/alarm-code/482913/game',
+    'https://example.org/entry-code/482913/game',
+    'https://example.org/seed-phrase/alpha-bravo/game',
+    'https://example.org/recovery-phrase/alpha-bravo/game',
+    'https://example.org/backup-phrase/alpha-bravo/game',
+    'https://example.org/mnemonic/alpha-bravo/game',
+    'https://example.org/activation-key/abc123/game',
+    'https://example.org/licence-key/abc123/game',
+    'https://example.org/license-key/abc123/game',
+    'https://example.org/product-key/abc123/game',
+    'https://example.org/ssh-key/abc123/game',
+    'https://example.org/encryption-key/abc123/game',
+    'https://example.org/sign-in-link/abc123/game',
+    'https://example.org/game;otp-code=482913',
+  ]) {
+    assert.ok(!share(url).includes('example.org'), url);
+  }
+  assert.ok(share('https://example.org/doorway/game').includes('doorway'));
+  assert.ok(share('https://example.org/game').includes('https://example.org/game'));
+});

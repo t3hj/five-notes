@@ -493,7 +493,18 @@ function shareText({ number, dateKey, answer, guesses, url } = {}) {
           'resetlink', 'verification', 'emailcode', 'smscode',
           'authenticatorcode', 'totpcode', '2facode',
           'onetimecode', 'authkey', 'masterkey', 'recoverykey',
-          'passphrase'].includes(folded)
+          'passphrase',
+          // An otp, pin, reset, mfa, activation, door, gate,
+          // alarm or entry code, a seed, recovery or backup
+          // phrase or mnemonic, an activation, licence,
+          // license, product, ssh or encryption key, or a
+          // sign-in link is the same credential again.
+          'otpcode', 'pincode', 'resetcode', 'mfacode',
+          'activationcode', 'doorcode', 'gatecode', 'alarmcode',
+          'entrycode', 'seedphrase', 'recoveryphrase',
+          'backupphrase', 'mnemonic', 'activationkey',
+          'licencekey', 'licensekey', 'productkey', 'sshkey',
+          'encryptionkey', 'signinlink'].includes(folded)
           || ['token', 'secret', 'apikey', 'password', 'accesskey',
             'sessionid', 'secretkey', 'sessionkey']
             .some((suffix) => folded.endsWith(suffix));
