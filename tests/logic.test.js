@@ -1828,3 +1828,28 @@ test('an absent tile carries its mark like the legend', () => {
   assert.match(app, /stateName === 'present' \? '◐' : stateName === 'absent' \? '·' : ''/);
   assert.match(app, /s === 'absent' \? '·'/);
 });
+
+test('a credential in the share link path does not travel', () => {
+  // The query and fragment are stripped before sharing, but a
+  // credential carried in the path itself — a token segment,
+  // an access-token segment, a matrix parameter — rode along
+  // whole under the grid. A plain path, and a segment that
+  // merely contains the word, still share.
+  const puzzle = L.puzzleForDate('2026-06-01');
+  const share = (url) => L.shareText({
+    dateKey: '2026-06-01', answer: puzzle.answer,
+    guesses: [puzzle.answer], url,
+  });
+  for (const url of [
+    'https://example.org/token/abc123/game',
+    'https://example.org/access-token/abc123/',
+    'https://example.org/game;token=abc123',
+    'https://example.org/api-key/abc123/game',
+  ]) {
+    assert.ok(!share(url).includes('example.org'), url);
+    assert.ok(!share(url).includes('abc123'), url);
+  }
+  assert.ok(share('https://example.org/game').includes('https://example.org/game'));
+  assert.ok(share('https://example.org/secretary/game').includes('secretary'));
+  assert.ok(share('https://example.org/token').includes('https://example.org/token'));
+});

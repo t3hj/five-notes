@@ -458,10 +458,35 @@ function shareText({ number, dateKey, answer, guesses, url } = {}) {
       parsed.search = '';
       parsed.hash = '';
       const plain = parsed.toString();
+      // The path can carry the credential the query was stripped
+      // of: a token segment, an access-token segment or a matrix
+      // parameter (";token=…") rode along whole under the grid.
+      // A segment that merely contains the word ("secretary"),
+      // or names one with nothing after it, is a plain path.
+      const credentialName = (name) => {
+        const folded = name.toLowerCase().replace(/[^a-z0-9]/g, '');
+        return ['token', 'accesstoken', 'authtoken', 'refreshtoken',
+          'apikey', 'secret', 'password', 'credential', 'signature',
+          'privatekey'].includes(folded)
+          || ['token', 'secret', 'apikey', 'password']
+            .some((suffix) => folded.endsWith(suffix));
+      };
+      const segments = parsed.pathname.split('/').filter(Boolean)
+        .map((segment) => {
+          try { return decodeURIComponent(segment); } catch { return segment; }
+        });
+      const pathCredential = segments.some((segment, i) => {
+        const [head, ...matrix] = segment.split(';');
+        if (matrix.some((part) => part.includes('=')
+          && credentialName(part.split('=')[0]))) return true;
+        if (head.includes('=') && credentialName(head.split('=')[0])) return true;
+        return credentialName(head) && i < segments.length - 1;
+      });
       // Port zero is not a port a recipient can open, however
       // public the host: the URL parser keeps it and the grid
       // shared a link that goes nowhere.
       if (!parsed.username && !parsed.password && parsed.port !== '0'
+        && !pathCredential
         && isPublicShareHost(parsed.hostname) && plain.length <= 500) shareUrl = plain;
     } catch { /* not a link after all */ }
   }
