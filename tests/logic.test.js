@@ -2477,3 +2477,16 @@ test('an order reference does not travel in the share link', () => {
   assert.ok(L.shareText({ ...base, url: 'https://example.com/games' })
     .endsWith('https://example.com/games'));
 });
+
+test('the canonical address matches the preview address', () => {
+  // og:url named the published address, but no canonical
+  // link did: a mirror, a query string or the index.html
+  // spelling could be indexed as a second copy of the game.
+  const page = require('node:fs').readFileSync(
+    require('node:path').join(__dirname, '..', 'index.html'), 'utf8');
+  const og = /<meta property="og:url" content="([^"]+)">/.exec(page);
+  assert.ok(og, 'og:url present');
+  const canonical = [...page.matchAll(/<link rel="canonical" href="([^"]+)">/g)];
+  assert.equal(canonical.length, 1, 'exactly one canonical link');
+  assert.equal(canonical[0][1], og[1]);
+});

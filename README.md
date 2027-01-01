@@ -77,9 +77,9 @@ link in each direction — no code coupling is needed.
    the repo root, so no `docs/` folder is involved.
 5. Wait for the Pages build, then verify the live game at
    `https://t3hj.github.io/five-notes/` — play a guess, check the share grid,
-   and confirm the link preview shows the icon. `og:url`, `og:image` and
+   and confirm the link preview shows the icon. `og:url`, the canonical link, `og:image` and
    `twitter:image` in `index.html` already point at that absolute address;
-   if the repo name ever changes, update all three to match.
+   if the repo name ever changes, update all four to match.
 6. Play one full game on a phone from the live address (install prompt,
    share sheet, clipboard) before posting about it anywhere.
 7. Optional later: point a custom domain at it in the same Pages settings
@@ -87,7 +87,7 @@ link in each direction — no code coupling is needed.
 
 Netlify or Vercel free tiers work just as well — drag the folder in, done.
 
-When shipping an update, bump the cache name in `sw.js` (currently `five-notes-v98`) so installed copies pick up the new files.
+When shipping an update, bump the cache name in `sw.js` (currently `five-notes-v99`) so installed copies pick up the new files.
 
 ## Before launch checklist
 
@@ -105,7 +105,7 @@ When shipping an update, bump the cache name in `sw.js` (currently `five-notes-v
 | `app.js` | Board, palette, keyboard, dialogs, localStorage state, countdown. |
 | `index.html` / `styles.css` | Page structure and the dark green/gold design. |
 | `sw.js` / `manifest.webmanifest` / `icons/` | Offline play and home-screen install. |
-| `tests/logic.test.js` | 146 Node tests covering the rules that must never drift. |
+| `tests/logic.test.js` | 147 Node tests covering the rules that must never drift. |
 
 The daily answer is a seeded shuffle of the twelve notes keyed by the
 London date (`five-notes:YYYY-MM-DD`), so it is identical everywhere and
