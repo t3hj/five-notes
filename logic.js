@@ -237,6 +237,16 @@ function isRealAnswer(answer) {
     && new Set(answer).size === ANSWER_LENGTH;
 }
 
+/* The same five notes in the same order again: a guess that can
+ * teach the player nothing the first one did not. */
+function isDuplicateGuess(guesses, guess) {
+  if (!Array.isArray(guesses) || !Array.isArray(guess)
+    || guess.length !== ANSWER_LENGTH) return false;
+  return guesses.some((row) => Array.isArray(row)
+    && row.length === ANSWER_LENGTH
+    && row.every((id, i) => id === guess[i]));
+}
+
 /* Best-known state per note across all guesses, for the palette. */
 function noteStates(answer, guesses) {
   const rank = { absent: 0, present: 1, exact: 2 };
@@ -608,6 +618,7 @@ const api = {
   scoreGuess,
   isWin,
   noteStates,
+  isDuplicateGuess,
   shareText,
   emptyStats,
   recordResult,

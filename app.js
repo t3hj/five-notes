@@ -254,6 +254,13 @@
       shakeCurrentRow();
       return;
     }
+    // Repeating a guess burns a try for no new information: warn
+    // and keep the row editable instead of counting it.
+    if (L.isDuplicateGuess(state.guesses, current)) {
+      say('You already tried that exact profile — change a note first.', true);
+      shakeCurrentRow();
+      return;
+    }
     const guess = [...current];
     current = [];
     state.guesses.push(guess);

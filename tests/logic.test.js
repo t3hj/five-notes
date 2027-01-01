@@ -624,3 +624,14 @@ test('a clock before No. 1 still gets No. 1, not No. -6', () => {
     globalThis.Date = RealDate;
   }
 });
+
+test('a repeated guess is recognised before it burns a try', () => {
+  const row = ['rose', 'iris', 'musk', 'cedar', 'amber'];
+  assert.equal(L.isDuplicateGuess([row], [...row]), true);
+  assert.equal(L.isDuplicateGuess([row], [...row].reverse()), false);
+  assert.equal(L.isDuplicateGuess([], row), false);
+  assert.equal(L.isDuplicateGuess([row], row.slice(0, 4)), false);
+  assert.equal(L.isDuplicateGuess(null, row), false);
+  const app = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'app.js'), 'utf8');
+  assert.match(app, /isDuplicateGuess\(state\.guesses, current\)/);
+});
