@@ -2039,3 +2039,32 @@ test('the first-visit dialog hands focus to the game', () => {
   assert.match(app, /els\.howDialog\.addEventListener\('close'/);
   assert.match(app, /state\.finished \? els\.share : els\.guess/);
 });
+
+test('a recovery code in the share link path does not travel', () => {
+  // Token, session and OTP segments were dropped, but the same
+  // credential named a recovery or backup code, a TOTP, MFA or
+  // 2FA value, an authenticator or magic-link segment, or a
+  // password-reset segment rode along whole under the grid.
+  // A segment that merely contains the word still shares.
+  const puzzle = L.puzzleForDate('2026-06-01');
+  const share = (url) => L.shareText({
+    dateKey: '2026-06-01', answer: puzzle.answer,
+    guesses: [puzzle.answer], url,
+  });
+  for (const url of [
+    'https://example.org/recovery-code/abc123/game',
+    'https://example.org/backup-code/abc123/game',
+    'https://example.org/totp/123456/game',
+    'https://example.org/mfa/123456/game',
+    'https://example.org/2fa/123456/game',
+    'https://example.org/authenticator/123456/game',
+    'https://example.org/magic-link/abc123/game',
+    'https://example.org/password-reset/abc123/game',
+    'https://example.org/game;totp=123456',
+  ]) {
+    assert.ok(!share(url).includes('example.org'), url);
+    assert.ok(!share(url).includes('abc123'), url);
+  }
+  assert.ok(share('https://example.org/recovery-road/game').includes('recovery-road'));
+  assert.ok(share('https://example.org/game').includes('https://example.org/game'));
+});

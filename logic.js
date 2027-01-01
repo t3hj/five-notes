@@ -471,14 +471,19 @@ function shareText({ number, dateKey, answer, guesses, url } = {}) {
         // spelling, as did a jsessionid matrix parameter.
         // A passcode, PIN, nonce, sid, xsrf, csrf, auth or
         // access code, secret key or reset value is the same
-        // credential named the way other services name it.
+        // credential named the way other services name it, as
+        // is a recovery or backup code, a TOTP, MFA or 2FA
+        // value, an authenticator or magic-link segment, or a
+        // password-reset segment.
         return ['token', 'accesstoken', 'authtoken', 'refreshtoken',
           'apikey', 'secret', 'password', 'credential', 'signature',
           'privatekey', 'session', 'sessionid', 'auth', 'bearer',
           'otp', 'jwt', 'subscriptionkey', 'passcode', 'pin',
           'nonce', 'sid', 'xsrf', 'csrf', 'authcode', 'accesscode',
           'secretkey', 'reset', 'pwd', 'securitycode',
-          'verificationcode', 'logincode'].includes(folded)
+          'verificationcode', 'logincode', 'recoverycode',
+          'backupcode', 'totp', 'mfa', '2fa', 'authenticator',
+          'magiclink', 'passwordreset'].includes(folded)
           || ['token', 'secret', 'apikey', 'password', 'accesskey',
             'sessionid', 'secretkey', 'sessionkey']
             .some((suffix) => folded.endsWith(suffix));
