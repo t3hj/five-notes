@@ -1283,3 +1283,22 @@ test('closing stats after midnight does not strand focus', () => {
   assert.match(app, /statsOpener\.closest\('\[hidden\]'\)/);
   assert.match(app, /\(state\.finished \? els\.share : els\.guess\)\.focus\(\{ preventScroll: true \}\)/);
 });
+
+test('a finish from another tab does not strand focus', () => {
+  // Finishing in another tab rebuilt this tab's palette with
+  // every note disabled: focus sitting on a note button fell to
+  // the page body, and the share box was hidden under focus the
+  // same way. Rollover into a today already finished elsewhere
+  // did the same to yesterday's palette focus. Both hand focus
+  // to Share, where the result now is.
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
+  const tick = app.slice(app.indexOf('function tick()'), app.indexOf('/* ---------- wiring'));
+  assert.match(tick, /const focusInPlay = els\.palette\.contains\(document\.activeElement\)/);
+  assert.match(tick, /if \(focusInPlay && state\.finished\) \{\s+els\.share\.focus\(\{ preventScroll: true \}\);\s+\}/);
+  const storage = app.slice(app.indexOf("window.addEventListener('storage'"));
+  assert.match(storage, /const focusInPlay = els\.palette\.contains\(document\.activeElement\)/);
+  assert.match(storage, /document\.activeElement === els\.shareFallback/);
+  assert.match(storage, /if \(focusInPlay && state\.finished\) els\.share\.focus\(\{ preventScroll: true \}\);/);
+});

@@ -498,9 +498,17 @@
       // page body; Guess is today's first move. A today already
       // finished elsewhere keeps its result, and its focus.
       const focusInResult = els.result.contains(document.activeElement);
+      // The other direction strands focus too: yesterday's
+      // palette focus, rebuilt disabled because today was
+      // already finished elsewhere, fell to the page body.
+      const focusInPlay = els.palette.contains(document.activeElement)
+        || document.activeElement === els.guess;
       renderAll();
       if (focusInResult && !state.finished) {
         els.guess.focus({ preventScroll: true });
+      }
+      if (focusInPlay && state.finished) {
+        els.share.focus({ preventScroll: true });
       }
       return;
     }
@@ -579,6 +587,12 @@
     if (L.stateRegresses(state, next)) return;
     if (JSON.stringify(next.guesses) === JSON.stringify(state.guesses)
       && JSON.stringify(next.stats) === JSON.stringify(state.stats)) return;
+    // Adopting a finish rebuilds the palette disabled and hides
+    // the share box: focus on a note, on Guess or in that box
+    // fell to the page body. Share is where the result now is.
+    const focusInPlay = els.palette.contains(document.activeElement)
+      || document.activeElement === els.guess
+      || document.activeElement === els.shareFallback;
     state = next;
     if (state.finished) current = [];
     els.shareFallback.hidden = true;
@@ -586,6 +600,7 @@
     els.share.textContent = 'Share result';
     if (els.statsDialog.open) renderStats();
     renderAll();
+    if (focusInPlay && state.finished) els.share.focus({ preventScroll: true });
     say(state.finished
       ? 'Finished in another tab — this is that result.'
       : 'Updated from another tab.');
