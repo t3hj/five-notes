@@ -468,7 +468,11 @@ function shareText({ number, dateKey, answer, guesses, url } = {}) {
       // A segment that merely contains the word ("secretary"),
       // or names one with nothing after it, is a plain path.
       const credentialName = (name) => {
-        const folded = name.toLowerCase().replace(/[^a-z0-9]/g, '');
+        // The plural is the same credential: tokens,
+        // passwords, backup codes and vouchers rode along
+        // whole beside the singular spellings below.
+        const folded = name.toLowerCase().replace(/[^a-z0-9]/g, '')
+          .replace(/s$/, '');
         // The same credential named a session, an auth or
         // bearer value, a one-time code, a JWT or a
         // subscription key rode along beside the token

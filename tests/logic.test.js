@@ -2349,3 +2349,42 @@ test('a host with two trailing dots is not a share link', () => {
   assert.ok(L.shareText({ ...base, url: 'https://example.com./game' })
     .endsWith('https://example.com./game'));
 });
+
+test('a plural credential segment does not travel in the share link', () => {
+  // Every credential name was judged in the singular, so
+  // the same segment in the plural — tokens, passwords,
+  // backup codes, invite codes, vouchers, gift cards —
+  // rode along whole under the shared grid beside the
+  // singular spellings already dropped.
+  const answer = L.puzzleForDate('2026-01-01').answer;
+  const base = { dateKey: '2026-01-01', answer, guesses: [answer] };
+  for (const segment of [
+    'tokens', 'passwords', 'secrets', 'passcodes', 'pins',
+    'vouchers', 'gift-cards', 'invite-codes', 'promo-codes',
+    'otp-codes', 'door-codes', 'api-keys', 'private-keys',
+    'seed-phrases', 'magic-links', 'reset-links', 'sessions',
+    'credentials', 'passkeys', 'lock-codes', 'safe-codes',
+    'wifi-codes', 'signing-keys', 'encryption-keys',
+    'recovery-keys', 'master-keys', 'auth-codes',
+    'access-codes', 'verification-codes', 'login-codes',
+    'activation-codes', 'licence-keys', 'product-keys',
+    'ssh-keys', 'backup-keys', 'hardware-keys',
+    'network-keys', 'security-keys', 'collection-codes',
+    'locker-codes', 'pickup-codes', 'discount-codes',
+    'coupon-codes', 'reward-codes', 'referral-codes',
+    'gift-codes', 'entry-codes', 'gate-codes', 'alarm-codes',
+    'garage-codes', 'keypad-codes', 'combination-codes',
+    'backup-codes', 'recovery-codes',
+  ]) {
+    const shared = L.shareText({
+      ...base, url: `https://example.com/${segment}/abc123`,
+    });
+    assert.ok(!shared.includes('example.com'), segment);
+    assert.ok(!shared.includes('abc123'), segment);
+  }
+  // A plural that is not a credential still shares.
+  assert.ok(L.shareText({ ...base, url: 'https://example.com/games' })
+    .endsWith('https://example.com/games'));
+  assert.ok(L.shareText({ ...base, url: 'https://example.com/doorway' })
+    .endsWith('https://example.com/doorway'));
+});
